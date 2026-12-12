@@ -1,0 +1,6 @@
+{
+  "name": "PDDuoClima",
+  "description": "PDDuoClima — Air conditioner installation, repair, and preventive maintenance specialists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,43 @@
+import styled from 'styled-components';
+
+export const WhatsAppAnchor = styled.a`
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 70;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background-color: #25d366;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 14px 28px -8px rgba(18, 140, 126, 0.5),
+    0 4px 10px -2px rgba(9, 20, 32, 0.2);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  transition:
+    transform ${({ theme }) => theme.transitions.fast},
+    background-color ${({ theme }) => theme.transitions.fast},
+    box-shadow ${({ theme }) => theme.transitions.fast};
+
+  &:hover {
+    background-color: #1ebe5d;
+    transform: translateY(-3px) scale(1.04);
+    box-shadow:
+      0 18px 34px -8px rgba(18, 140, 126, 0.62),
+      0 6px 14px -2px rgba(9, 20, 32, 0.24);
+  }
+
+  &:active {
+    transform: translateY(-1px) scale(0.98);
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    right: 16px;
+    bottom: 16px;
+    width: 54px;
+    height: 54px;
+  }
+`;
