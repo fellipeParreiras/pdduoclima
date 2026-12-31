@@ -26,25 +26,25 @@ export function BrandLogo() {
     const updateProgress = () => {
       rafId = 0;
       const el = linkRef.current;
-      const quoteEl = document.getElementById('orcamento');
       if (!el) return;
-
-      if (!quoteEl) {
-        el.style.setProperty('--logo-dark-progress', '0');
-        return;
-      }
 
       const logoRect = el.getBoundingClientRect();
       const logoHeight = Math.max(logoRect.height, 32);
-      const quoteTop = quoteEl.getBoundingClientRect().top;
 
-      // Crossfade smoothly as the top edge of the quotation section sweeps
-      // across the logo's vertical bounds (with a small soft lead/trail margin).
-      const transitionStart = logoRect.bottom + logoHeight * 0.4;
-      const transitionEnd = logoRect.top - logoHeight * 0.4;
-      const progress = clamp01(
-        (transitionStart - quoteTop) / (transitionStart - transitionEnd)
-      );
+      // Dark sections the fixed logo passes over: quote form and footer.
+      // Crossfade by how much of the logo's height overlaps them, so the
+      // light-background variant returns over the services/FAQ sections.
+      let overlap = 0;
+      for (const id of ['orcamento', 'rodape']) {
+        const section = document.getElementById(id);
+        if (!section) continue;
+        const rect = section.getBoundingClientRect();
+        const covered =
+          Math.min(logoRect.bottom, rect.bottom) -
+          Math.max(logoRect.top, rect.top);
+        overlap = Math.max(overlap, covered);
+      }
+      const progress = clamp01(overlap / logoHeight);
 
       el.style.setProperty('--logo-dark-progress', progress.toFixed(4));
     };

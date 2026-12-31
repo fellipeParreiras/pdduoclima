@@ -24,7 +24,6 @@ import {
   LocationWrapper,
   MapCardShell,
   MapMinimizeOverlayButton,
-  MapNoticeBanner,
   MapViewportContainer,
   MinimizedClickShield,
   SearchAddressButton,
@@ -407,15 +406,10 @@ export function LocationMapPicker({
             </APIProvider>
           </MapViewportContainer>
         </MapCardShell>
-      ) : (
-        <MapNoticeBanner role="status">
-          <MapPin size={16} aria-hidden="true" />
-          <span>
-            Seleção por mapa indisponível no momento. Informe seu CEP ou endereço
-            acima normalmente.
-          </span>
-        </MapNoticeBanner>
-      )}
+      ) : null}
+      {/* Without a Maps API key (or if the quota fails) the map simply
+          doesn't render: the CEP/address fields above remain the way in,
+          with no "unavailable" dead-end message for the visitor. */}
     </LocationWrapper>
   );
 }

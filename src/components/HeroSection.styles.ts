@@ -331,7 +331,7 @@ export const FeatureDetailCopy = styled.div`
   max-width: 100%;
 `;
 
-export const FeatureDetailTitle = styled.h1`
+export const FeatureDetailTitle = styled.h2`
   font-size: clamp(1.125rem, 1.8vw, 1.375rem);
   font-weight: 700;
   line-height: 1.2;
@@ -377,11 +377,15 @@ export const HeroActionRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
     margin-top: 12px;
     width: 100%;
-    justify-content: stretch;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
@@ -434,6 +438,50 @@ export const PrimaryCtaButton = styled.button`
   }
 `;
 
+export const WhatsAppCtaButton = styled.a`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 28px;
+  font-size: 0.96875rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: #1faa55;
+  border-radius: ${({ theme }) => theme.radii.md};
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-decoration: none;
+  box-shadow: 0 12px 26px -10px rgba(31, 170, 85, 0.55);
+  transition:
+    background-color ${({ theme }) => theme.transitions.fast},
+    transform ${({ theme }) => theme.transitions.fast},
+    box-shadow ${({ theme }) => theme.transitions.fast};
+
+  &:hover {
+    background-color: #178a44;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 30px -10px rgba(31, 170, 85, 0.65);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    width: 100%;
+    max-width: 100%;
+    padding: 12px 16px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 11px 14px;
+    font-size: 0.90625rem;
+  }
+`;
+
 const heroBrandMarquee = keyframes`
   0% {
     transform: translate3d(0, 0, 0);
@@ -443,7 +491,40 @@ const heroBrandMarquee = keyframes`
   }
 `;
 
-export const HeroBrandMarqueeBar = styled.div`
+export const HeroHeading = styled.h1`
+  font-size: clamp(1.45rem, 2.6vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: ${({ theme }) => theme.colors.inkPrimary};
+  max-width: 22ch;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 1.3rem;
+  }
+`;
+
+export const HeroLead = styled.p`
+  margin-top: 8px;
+  margin-bottom: 14px;
+  font-size: 0.96875rem;
+  line-height: 1.5;
+  color: ${({ theme }) => theme.colors.inkSecondary};
+  max-width: 54ch;
+
+  a {
+    font-weight: 600;
+    color: ${({ theme }) => theme.colors.accent};
+    white-space: nowrap;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 0.875rem;
+    margin-bottom: 10px;
+  }
+`;
+
+export const HeroBrandMarqueeBar = styled.div<{ $paused?: boolean }>`
   position: relative;
   z-index: 4;
   flex-shrink: 0;
@@ -474,6 +555,14 @@ export const HeroBrandMarqueeBar = styled.div`
   &:hover .marquee-track {
     animation-play-state: paused;
   }
+
+  ${({ $paused }) =>
+    $paused &&
+    `
+    .marquee-track {
+      animation-play-state: paused;
+    }
+  `}
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
     min-height: 46px;

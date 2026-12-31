@@ -7,6 +7,7 @@ export {
 } from './BrandLogos';
 export { BrandLogo } from './BrandLogo';
 export { HeroSection } from './HeroSection';
+export { LocalContent, SiteFooter } from './LocalContent';
 export { LocationMapPicker } from './LocationMapPicker';
 export { QuoteSection } from './QuoteSection';
 export { WhatsAppButton } from './WhatsAppButton';
