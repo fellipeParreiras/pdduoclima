@@ -4,16 +4,20 @@ export const QuoteWrapper = styled.section`
   position: relative;
   height: 100vh;
   height: 100dvh;
-  padding: 24px 24px;
+  padding: 108px 24px 18px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   color: ${({ theme }) => theme.colors.inkInverse};
   border-top: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    padding: 18px 16px;
+    padding: 104px 14px 14px;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 68px 10px 12px;
   }
 `;
 
@@ -22,6 +26,7 @@ export const QuoteContainer = styled.div`
   z-index: 2;
   width: 100%;
   max-width: 980px;
+  min-width: 0;
   max-height: 100%;
   min-height: 0;
   margin: 0 auto;
@@ -102,13 +107,26 @@ export const StepTabButton = styled.button<{
   font-weight: ${({ $active }) => ($active ? 600 : 500)};
   cursor: pointer;
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
   transition:
     border-color ${({ theme }) => theme.transitions.fast},
     background-color ${({ theme }) => theme.transitions.fast},
     color ${({ theme }) => theme.transitions.fast};
 
+  span.step-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   &:hover {
     border-color: ${({ theme }) => theme.colors.accentCyan};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
+    padding: 8px 6px;
+    gap: 5px;
+    font-size: 0.75rem;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
@@ -148,13 +166,16 @@ export const QuoteFormCard = styled.div`
   flex-direction: column;
   gap: 14px;
   min-height: 0;
+  min-width: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: thin;
   scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 16px 14px;
-    gap: 14px;
+    padding: 14px 12px;
+    gap: 12px;
+    border-radius: ${({ theme }) => theme.radii.lg};
   }
 `;
 
@@ -387,6 +408,13 @@ export const ChoiceButton = styled.button<{ $selected: boolean }>`
     border-color: ${({ theme }) => theme.colors.accentCyan};
     color: ${({ theme }) => theme.colors.inkInverse};
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    white-space: normal;
+    text-align: center;
+    padding: 8px 10px;
+    font-size: 0.8125rem;
+  }
 `;
 
 export const BrandQuickRow = styled.div`
@@ -394,6 +422,10 @@ export const BrandQuickRow = styled.div`
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   width: 100%;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    gap: 4px;
+  }
 `;
 
 export const BrandQuickButton = styled.button<{ $selected: boolean }>`
@@ -426,6 +458,11 @@ export const BrandQuickButton = styled.button<{ $selected: boolean }>`
   &:hover {
     border-color: ${({ theme }) => theme.colors.accentCyan};
     color: ${({ theme }) => theme.colors.inkInverse};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 6px 3px;
+    min-height: 38px;
   }
 `;
 
@@ -471,81 +508,6 @@ export const AutocompleteOptionButton = styled.button<{ $highlighted: boolean }>
   }
 `;
 
-export const UploadDropZone = styled.label`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 18px 16px;
-  border-radius: ${({ theme }) => theme.radii.md};
-  border: 1px dashed rgba(56, 189, 248, 0.45);
-  background-color: rgba(9, 20, 32, 0.5);
-  color: ${({ theme }) => theme.colors.inkInverseMuted};
-  font-size: 0.875rem;
-  cursor: pointer;
-  transition:
-    border-color ${({ theme }) => theme.transitions.fast},
-    background-color ${({ theme }) => theme.transitions.fast};
-
-  &:hover {
-    border-color: ${({ theme }) => theme.colors.accentCyan};
-    background-color: rgba(56, 189, 248, 0.08);
-    color: ${({ theme }) => theme.colors.inkInverse};
-  }
-
-  input {
-    display: none;
-  }
-`;
-
-export const MediaPreviewGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 10px;
-`;
-
-export const MediaPreviewItem = styled.div`
-  position: relative;
-  border-radius: ${({ theme }) => theme.radii.sm};
-  overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
-  background-color: rgba(9, 20, 32, 0.85);
-
-  img,
-  video {
-    width: 100%;
-    height: 84px;
-    object-fit: cover;
-    display: block;
-  }
-`;
-
-export const RemoveMediaButton = styled.button`
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: none;
-  background-color: rgba(9, 20, 32, 0.82);
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-`;
-
-export const MediaFileName = styled.span`
-  display: block;
-  padding: 4px 6px;
-  font-size: 0.6875rem;
-  color: ${({ theme }) => theme.colors.inkInverseMuted};
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-`;
-
 export const ConditionalGroupDivider = styled.div`
   padding-top: 12px;
   border-top: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
@@ -572,9 +534,10 @@ export const SummaryBlock = styled.div`
 
 export const SummaryBlockHeader = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 `;
 
 export const SummaryBlockTitle = styled.h4`
@@ -687,6 +650,32 @@ export const PrimaryActionButton = styled.button`
   }
 `;
 
+export const PrimaryActionAnchor = styled.a`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 26px;
+  min-height: 48px;
+  border-radius: ${({ theme }) => theme.radii.md};
+  border: none;
+  background-color: ${({ theme }) => theme.colors.accentCyan};
+  color: ${({ theme }) => theme.colors.inkPrimary};
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color ${({ theme }) => theme.transitions.fast},
+    transform ${({ theme }) => theme.transitions.fast};
+
+  &:hover {
+    background-color: #7dd3fc;
+    transform: translateY(-1px);
+  }
+`;
+
 export const ConfirmationPanel = styled.div`
   display: flex;
   flex-direction: column;
@@ -706,14 +695,18 @@ export const ConfirmationActionRow = styled.div`
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 6px;
-`;
 
-export const ProtocolBadge = styled.span`
-  font-family: ${({ theme }) => theme.fonts.mono};
-  font-variant-numeric: tabular-nums;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.accentCyan};
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+
+    a,
+    button {
+      width: 100%;
+      justify-content: center;
+    }
+  }
 `;
 
 export const WhatsAppConfirmAnchor = styled.a`
@@ -733,3 +726,117 @@ export const WhatsAppConfirmAnchor = styled.a`
     background-color: #1ebe5d;
   }
 `;
+
+export const PastelHelperText = styled.p<{ $visible: boolean }>`
+  font-size: 0.84375rem;
+  line-height: 1.45;
+  color: #fde68a;
+  overflow: hidden;
+  max-height: ${({ $visible }) => ($visible ? '64px' : '0')};
+  opacity: ${({ $visible }) => ($visible ? 0.92 : 0)};
+  transform: translateY(${({ $visible }) => ($visible ? '0' : '-4px')});
+  margin-top: ${({ $visible }) => ($visible ? '2px' : '-4px')};
+  transition:
+    opacity 260ms ease,
+    transform 260ms ease,
+    max-height 260ms ease,
+    margin-top 260ms ease;
+`;
+
+export const UnitInputGroup = styled.div<{ $compact?: boolean }>`
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: ${({ $compact }) => ($compact ? '280px' : 'none')};
+  border-radius: ${({ theme }) => theme.radii.md};
+  border: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
+  background-color: rgba(9, 20, 32, 0.72);
+  overflow: hidden;
+  transition: border-color ${({ theme }) => theme.transitions.fast};
+
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.accentCyan};
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    max-width: none;
+  }
+
+  input {
+    border: none;
+    background: transparent;
+    border-radius: 0;
+    flex: 1;
+    min-width: 0;
+
+    &:focus {
+      outline: none;
+    }
+  }
+`;
+
+export const UnitSuffix = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.inkInverseMuted};
+  background-color: rgba(244, 248, 252, 0.06);
+  border-left: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
+  white-space: nowrap;
+  user-select: none;
+`;
+
+export const InlineCheckboxLabel = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 0.84375rem;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.inkInverseMuted};
+  cursor: pointer;
+  user-select: none;
+
+  input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: ${({ theme }) => theme.colors.accentCyan};
+    cursor: pointer;
+  }
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.inkInverse};
+  }
+`;
+
+export const WhatsappToggleRow = styled.label`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 0.84375rem;
+  font-weight: 500;
+  color: ${({ theme }) => theme.colors.inkInverseMuted};
+  cursor: pointer;
+  user-select: none;
+
+  input[type='checkbox'] {
+    width: 16px;
+    height: 16px;
+    accent-color: #25d366;
+    cursor: pointer;
+  }
+
+  svg {
+    color: #25d366;
+    flex-shrink: 0;
+  }
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.inkInverse};
+  }
+`;
+

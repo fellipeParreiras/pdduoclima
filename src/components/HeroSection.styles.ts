@@ -3,19 +3,19 @@ import styled, { keyframes } from 'styled-components';
 export const HeroWrapper = styled.section`
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 100%;
   display: flex;
-  align-items: center;
-  padding: 36px 32px 86px;
-  overflow: hidden;
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    padding: 72px 24px 86px;
-    min-height: auto;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 68px 16px 76px;
-  }
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: stretch;
+  padding: 0;
+  overflow-x: clip;
+  background:
+    radial-gradient(circle at 76% 24%, rgba(56, 189, 248, 0.12), transparent 46%),
+    radial-gradient(circle at 18% 78%, rgba(14, 165, 233, 0.07), transparent 42%),
+    linear-gradient(180deg, #f7fbff 0%, #eef4f9 100%);
 `;
 
 export const HeroNoiseOverlay = styled.div`
@@ -36,7 +36,7 @@ export const HeroNoiseOverlay = styled.div`
 export const LeftCutoutStage = styled.div`
   position: absolute;
   left: 25%;
-  top: 50%;
+  top: calc(50% - 28px);
   transform: translate(-50%, -50%);
   z-index: 2;
   pointer-events: none;
@@ -45,17 +45,65 @@ export const LeftCutoutStage = styled.div`
   justify-content: center;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    position: relative;
-    left: auto;
-    top: auto;
-    transform: none;
-    width: 100%;
-    margin-bottom: 12px;
+    display: none;
   }
 `;
 
+export const MobileAcManStage = styled.div`
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    height: clamp(210px, 36dvh, 360px);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    height: clamp(165px, 29dvh, 270px);
+    margin-bottom: 8px;
+  }
+
+  @media (max-height: 520px) and (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    height: 150px;
+    margin-bottom: 6px;
+  }
+`;
+
+export const MobileCutoutStage = styled.div`
+  display: none;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    z-index: 2;
+    pointer-events: none;
+    width: 100%;
+    height: 68%;
+  }
+`;
+
+export const MobileCutoutImage = styled.img`
+  height: 100%;
+  width: auto;
+  max-width: 82%;
+  object-fit: contain;
+  object-position: bottom center;
+  display: block;
+  user-select: none;
+  filter: drop-shadow(0 16px 26px rgba(9, 20, 32, 0.14));
+`;
+
 export const CutoutImage = styled.img`
-  height: min(98vh, 920px);
+  height: min(calc(100vh - 68px), 880px);
+  height: min(calc(100dvh - 68px), 880px);
   width: auto;
   max-width: 644px;
   object-fit: contain;
@@ -87,17 +135,29 @@ export const CutoutFallback = styled.div`
 export const HeroContainer = styled.div`
   position: relative;
   z-index: 3;
+  flex: 1 0 auto;
   width: 100%;
   max-width: ${({ theme }) => theme.spacing.containerMax};
+  min-width: 0;
   margin: 0 auto;
+  padding: 104px 32px 14px;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
   gap: 32px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    grid-template-columns: 1fr;
-    gap: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    max-width: 680px;
+    padding: 102px 20px 12px;
+    gap: 0;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 66px 12px 8px;
   }
 `;
 
@@ -113,10 +173,15 @@ export const RightColumn = styled.div`
   display: flex;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
 `;
 
 export const FeaturePanel = styled.div`
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
 `;
@@ -125,9 +190,19 @@ export const FeatureIconGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  min-width: 0;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  @media (max-width: 480px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
 `;
 
@@ -137,9 +212,9 @@ export const FeatureIconButton = styled.button<{ $active: boolean }>`
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 10px;
-  min-height: 108px;
-  padding: 16px 10px 14px;
+  gap: 8px;
+  min-height: 98px;
+  padding: 14px 10px 12px;
   background-color: ${({ $active, theme }) =>
     $active ? theme.colors.canvasSurface : 'rgba(255, 255, 255, 0.8)'};
   border: 1px solid
@@ -150,7 +225,7 @@ export const FeatureIconButton = styled.button<{ $active: boolean }>`
     $active
       ? '0 14px 26px -14px rgba(2, 132, 199, 0.32)'
       : '0 4px 12px -8px rgba(13, 27, 42, 0.08)'};
-  cursor: pointer;
+  cursor: default;
   transform: translateY(${({ $active }) => ($active ? '-2px' : '0')});
   transition:
     transform ${({ theme }) => theme.transitions.fast},
@@ -162,6 +237,14 @@ export const FeatureIconButton = styled.button<{ $active: boolean }>`
     border-color: ${({ theme }) => theme.colors.accent};
     background-color: ${({ theme }) => theme.colors.canvasSurface};
     transform: translateY(-2px);
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    gap: 5px;
+    min-height: 60px;
+    padding: 7px 6px;
+    border-radius: ${({ theme }) => theme.radii.md};
+    min-width: 0;
   }
 `;
 
@@ -179,6 +262,16 @@ export const IconBadge = styled.span<{ $active: boolean }>`
   transition:
     background-color ${({ theme }) => theme.transitions.fast},
     color ${({ theme }) => theme.transitions.fast};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    width: 28px;
+    height: 28px;
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
 `;
 
 export const FeatureTitle = styled.span`
@@ -187,6 +280,12 @@ export const FeatureTitle = styled.span`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.inkPrimary};
   line-height: 1.25;
+  overflow-wrap: break-word;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 0.78125rem;
+    line-height: 1.2;
+  }
 `;
 
 export const FeatureIndex = styled.span`
@@ -194,21 +293,33 @@ export const FeatureIndex = styled.span`
   font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
   color: ${({ theme }) => theme.colors.inkMuted};
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    display: none;
+  }
 `;
 
 export const FeatureDetailStrip = styled.div`
-  margin-top: 18px;
-  padding-top: 16px;
+  margin-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid ${({ theme }) => theme.colors.borderHairline};
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 20px;
-  min-height: 60px;
+  min-height: 54px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    margin-top: 10px;
+    padding-top: 9px;
+    min-height: 0;
+  }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    margin-top: 8px;
+    padding-top: 7px;
     flex-direction: column;
-    gap: 8px;
+    gap: 3px;
   }
 `;
 
@@ -216,12 +327,21 @@ export const FeatureDetailCopy = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+  max-width: 100%;
 `;
 
-export const FeatureDetailTitle = styled.h2`
-  font-size: 1rem;
-  font-weight: 600;
+export const FeatureDetailTitle = styled.h1`
+  font-size: clamp(1.125rem, 1.8vw, 1.375rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: ${({ theme }) => theme.colors.inkPrimary};
+  overflow-wrap: break-word;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 1.0625rem;
+  }
 `;
 
 export const FeatureDetailSummary = styled.p`
@@ -229,6 +349,12 @@ export const FeatureDetailSummary = styled.p`
   color: ${({ theme }) => theme.colors.inkSecondary};
   line-height: 1.5;
   max-width: 56ch;
+  overflow-wrap: break-word;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
 `;
 
 export const FeatureDetailMetric = styled.span`
@@ -239,22 +365,34 @@ export const FeatureDetailMetric = styled.span`
   color: ${({ theme }) => theme.colors.accent};
   white-space: nowrap;
   flex-shrink: 0;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 0.75rem;
+    white-space: normal;
+  }
 `;
 
 export const HeroActionRow = styled.div`
-  margin-top: 20px;
+  margin-top: 16px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    justify-content: flex-start;
+    margin-top: 12px;
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    margin-top: 8px;
   }
 `;
 
 export const PrimaryCtaButton = styled.button`
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
   padding: 14px 28px;
   font-size: 0.96875rem;
@@ -281,6 +419,19 @@ export const PrimaryCtaButton = styled.button`
   &:active {
     transform: translateY(0);
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    width: 100%;
+    max-width: 100%;
+    padding: 12px 16px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 11px 14px;
+    font-size: 0.90625rem;
+  }
 `;
 
 const heroBrandMarquee = keyframes`
@@ -293,16 +444,16 @@ const heroBrandMarquee = keyframes`
 `;
 
 export const HeroBrandMarqueeBar = styled.div`
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: relative;
   z-index: 4;
-  height: 58px;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
   display: flex;
   align-items: center;
   overflow: hidden;
-  background-color: rgba(243, 246, 250, 0.84);
+  background-color: rgba(243, 246, 250, 0.9);
   backdrop-filter: blur(8px);
   border-top: 1px solid ${({ theme }) => theme.colors.borderHairline};
   -webkit-mask-image: linear-gradient(
@@ -323,6 +474,25 @@ export const HeroBrandMarqueeBar = styled.div`
   &:hover .marquee-track {
     animation-play-state: paused;
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    min-height: 46px;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 4%,
+      #000 96%,
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      #000 4%,
+      #000 96%,
+      transparent 100%
+    );
+  }
 `;
 
 export const MarqueeTrack = styled.div`
@@ -335,9 +505,19 @@ export const MarqueeTrack = styled.div`
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
-    flex-wrap: wrap;
     width: 100%;
-    justify-content: center;
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding: 0 16px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .marquee-clone {
+      display: none;
+    }
   }
 `;
 
@@ -349,8 +529,8 @@ export const MarqueeGroup = styled.div`
   padding-right: 56px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    gap: 36px;
-    padding-right: 36px;
+    gap: 28px;
+    padding-right: 28px;
   }
 `;
 

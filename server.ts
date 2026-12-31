@@ -238,7 +238,7 @@ async function startServer(): Promise<void> {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PDDuoClima server listening on port ${PORT}`);
+    console.log(`PD DuoClima server listening on port ${PORT}`);
   });
 }
 

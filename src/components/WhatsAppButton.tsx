@@ -7,8 +7,8 @@ export function WhatsAppButton() {
       href={WHATSAPP_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Solicitar orçamento pelo WhatsApp PDDuoClima"
-      title="Fale com a PDDuoClima no WhatsApp"
+      aria-label="Solicitar orçamento pelo WhatsApp PD DuoClima"
+      title="Fale com a PD DuoClima no WhatsApp"
     >
       <svg
         width="30"

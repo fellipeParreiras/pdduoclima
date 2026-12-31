@@ -78,17 +78,19 @@ class AirConditionerAudioEngine {
       return;
     }
     const now = this.ctx.currentTime;
-    const targetGain = isHovered ? 0.024 : 0;
+    const targetGain = isHovered ? 0.032 : 0;
     const targetFreq = isHovered ? 1120 : 620;
-    this.airflowGain.gain.setTargetAtTime(targetGain, now, 0.18);
-    this.filterNode.frequency.setTargetAtTime(targetFreq, now, 0.18);
+    this.airflowGain.gain.setTargetAtTime(targetGain, now, 0.14);
+    this.filterNode.frequency.setTargetAtTime(targetFreq, now, 0.14);
   }
 
   public playLouverShift(): void {
     if (this.muted || !this.initialized || !this.ctx || !this.masterGain) {
       return;
     }
-    if (this.ctx.state === 'suspended') return;
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume();
+    }
 
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -99,7 +101,7 @@ class AirConditionerAudioEngine {
     osc.frequency.exponentialRampToValueAtTime(340, now + 0.12);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.014, now + 0.03);
+    gain.gain.linearRampToValueAtTime(0.022, now + 0.03);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
 
     osc.connect(gain);

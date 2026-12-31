@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -7,8 +7,6 @@ import {
   CheckCircle2,
   Edit3,
   MessageCircle,
-  Upload,
-  X,
 } from 'lucide-react';
 import {
   BTU_SUGGESTIONS,
@@ -20,15 +18,10 @@ import {
   SERVICE_TYPE_OPTIONS,
   buildQuoteWhatsAppUrl,
   formatPhoneBr,
+  isBrazilianLandline,
   scrollToSection,
-  submitQuoteRequest,
 } from '../scripts';
-import type {
-  EquipmentTypeOption,
-  QuoteFormState,
-  QuoteSubmissionResult,
-  UploadedMediaItem,
-} from '../types/quote';
+import type { EquipmentTypeOption, QuoteFormState } from '../types/quote';
 import { AirflowBackground } from './AirflowBackground';
 import { BrandEmblem, QUICK_SELECT_BRANDS } from './BrandLogos';
 import { LocationMapPicker } from './LocationMapPicker';
@@ -51,18 +44,16 @@ import {
   FieldLabel,
   FormErrorBanner,
   FormFooterNav,
-  MediaFileName,
-  MediaPreviewGrid,
-  MediaPreviewItem,
+  InlineCheckboxLabel,
   OptionCardButton,
+  PastelHelperText,
+  PrimaryActionAnchor,
   PrimaryActionButton,
-  ProtocolBadge,
   QuestionHint,
   QuestionTitle,
   QuoteContainer,
   QuoteFormCard,
   QuoteWrapper,
-  RemoveMediaButton,
   SecondaryActionButton,
   SectionHeading,
   SectionIntro,
@@ -82,8 +73,10 @@ import {
   SummaryGrid,
   SummaryLine,
   TwoColFields,
-  UploadDropZone,
+  UnitInputGroup,
+  UnitSuffix,
   WhatsAppConfirmAnchor,
+  WhatsappToggleRow,
 } from './QuoteSection.styles';
 
 const STORAGE_KEY = 'pdduoclima_quote_draft_v1';
@@ -105,16 +98,8 @@ function loadSavedDraft(): QuoteFormState {
       ...INITIAL_QUOTE_STATE,
       ...parsed,
       location: { ...INITIAL_QUOTE_STATE.location, ...parsed.location },
-      equipment: {
-        ...INITIAL_QUOTE_STATE.equipment,
-        ...parsed.equipment,
-        photos: [],
-      },
-      additional: {
-        ...INITIAL_QUOTE_STATE.additional,
-        ...parsed.additional,
-        extraMedia: [],
-      },
+      equipment: { ...INITIAL_QUOTE_STATE.equipment, ...parsed.equipment },
+      additional: { ...INITIAL_QUOTE_STATE.additional, ...parsed.additional },
       contact: { ...INITIAL_QUOTE_STATE.contact, ...parsed.contact },
     };
   } catch {
@@ -122,59 +107,17 @@ function loadSavedDraft(): QuoteFormState {
   }
 }
 
-async function readFilesAsPreviews(
-  files: FileList | null,
-  allowVideo: boolean
-): Promise<UploadedMediaItem[]> {
-  if (!files || files.length === 0) return [];
-  const items: UploadedMediaItem[] = [];
-
-  for (const file of Array.from(files)) {
-    const isImage = file.type.startsWith('image/');
-    const isVideo = allowVideo && file.type.startsWith('video/');
-    if (!isImage && !isVideo) continue;
-    if (file.size > 15 * 1024 * 1024) continue;
-
-    if (isImage) {
-      const dataUrl = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result ?? ''));
-        reader.onerror = () => resolve('');
-        reader.readAsDataURL(file);
-      });
-      if (!dataUrl) continue;
-      items.push({
-        id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`,
-        name: file.name,
-        kind: 'image',
-        sizeBytes: file.size,
-        previewUrl: dataUrl,
-      });
-    } else {
-      items.push({
-        id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`,
-        name: file.name,
-        kind: 'video',
-        sizeBytes: file.size,
-        previewUrl: URL.createObjectURL(file),
-      });
-    }
-  }
-
-  return items;
-}
-
 export function QuoteSection() {
   const [formState, setFormState] = useState<QuoteFormState>(loadSavedDraft);
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [highestVisited, setHighestVisited] = useState<number>(0);
   const [stepError, setStepError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [submissionResult, setSubmissionResult] =
-    useState<QuoteSubmissionResult | null>(null);
+  const [submitted, setSubmitted] = useState(false);
   const [brandMenuOpen, setBrandMenuOpen] = useState(false);
   const [brandHighlightIndex, setBrandHighlightIndex] = useState(0);
   const brandInputRef = useRef<HTMLInputElement | null>(null);
+  const suppressBrandMenuRef = useRef(false);
+  const whatsappManuallyToggledRef = useRef(false);
 
   const brandSuggestions = useMemo(() => {
     const query = formState.equipment.brandModel.trim().toLowerCase();
@@ -190,12 +133,7 @@ export function QuoteSection() {
   // Preserve entered text/selections automatically across navigation/reloads
   useEffect(() => {
     try {
-      const serializable: QuoteFormState = {
-        ...formState,
-        equipment: { ...formState.equipment, photos: [] },
-        additional: { ...formState.additional, extraMedia: [] },
-      };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(serializable));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(formState));
     } catch {
       // Ignore storage quota errors
     }
@@ -223,6 +161,14 @@ export function QuoteSection() {
   const isCorporate = formState.serviceLocation === 'empresa';
   const isShipping = formState.serviceLocation === 'envio';
 
+  const shouldShowHasEquipmentQuestion =
+    formState.serviceType === 'instalacao' ||
+    formState.serviceType === 'projeto' ||
+    formState.serviceType === 'outro';
+
+  const effectiveHasEquipment: 'sim' | 'nao' | '' =
+    shouldShowHasEquipmentQuestion ? formState.equipment.hasEquipment : 'sim';
+
   const goToStep = (targetStep: number) => {
     setStepError(null);
     setCurrentStep(targetStep);
@@ -240,9 +186,7 @@ export function QuoteSection() {
         !formState.location.searchQuery.trim() &&
         !formState.location.mapConfirmed
       ) {
-        setStepError(
-          'Informe seu endereço, CEP ou marque o local no mapa para prosseguir.'
-        );
+        setStepError('Informe seu endereço ou CEP para prosseguir.');
         return;
       }
     }
@@ -253,7 +197,7 @@ export function QuoteSection() {
         return;
       }
       if (formState.contact.whatsapp.replace(/\D/g, '').length < 10) {
-        setStepError('Informe um número de WhatsApp válido com DDD.');
+        setStepError('Informe um número de telefone válido com DDD.');
         return;
       }
       if (
@@ -268,86 +212,47 @@ export function QuoteSection() {
     goToStep(Math.min(STEP_LABELS.length - 1, currentStep + 1));
   };
 
-  const handleEquipmentPhotoUpload = async (
-    event: ChangeEvent<HTMLInputElement>
-  ) => {
-    const uploaded = await readFilesAsPreviews(event.target.files, false);
-    if (uploaded.length > 0) {
-      setFormState((prev) => ({
-        ...prev,
+  const whatsappUrl = useMemo(
+    () =>
+      buildQuoteWhatsAppUrl({
+        ...formState,
         equipment: {
-          ...prev.equipment,
-          photos: [...prev.equipment.photos, ...uploaded],
+          ...formState.equipment,
+          hasEquipment: effectiveHasEquipment,
         },
-      }));
-    }
-    event.target.value = '';
-  };
+      }),
+    [formState, effectiveHasEquipment]
+  );
 
-  const handleExtraMediaUpload = async (
-    event: ChangeEvent<HTMLInputElement>
-  ) => {
-    const uploaded = await readFilesAsPreviews(event.target.files, true);
-    if (uploaded.length > 0) {
-      setFormState((prev) => ({
-        ...prev,
-        additional: {
-          ...prev.additional,
-          extraMedia: [...prev.additional.extraMedia, ...uploaded],
-        },
-      }));
-    }
-    event.target.value = '';
-  };
-
-  const handleSubmitQuote = async () => {
+  const handleWhatsAppSubmitClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (formState.contact.fullName.trim().length < 2) {
+      event.preventDefault();
       setStepError('Informe seu nome completo na etapa de Contato.');
       return;
     }
     if (formState.contact.whatsapp.replace(/\D/g, '').length < 10) {
-      setStepError('Informe um número de WhatsApp válido na etapa de Contato.');
+      event.preventDefault();
+      setStepError('Informe um número de telefone válido na etapa de Contato.');
+      return;
+    }
+    if (
+      formState.contact.email.trim() &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.contact.email.trim())
+    ) {
+      event.preventDefault();
+      setStepError('O e-mail informado não parece válido.');
       return;
     }
 
     setStepError(null);
-    setSubmitting(true);
-    try {
-      const payloadToSend: QuoteFormState = {
-        ...formState,
-        equipment: {
-          ...formState.equipment,
-          photos: formState.equipment.photos.map((p) => ({
-            ...p,
-            previewUrl: p.name,
-          })),
-        },
-        additional: {
-          ...formState.additional,
-          extraMedia: formState.additional.extraMedia.map((m) => ({
-            ...m,
-            previewUrl: m.name,
-          })),
-        },
-      };
-
-      const result = await submitQuoteRequest(payloadToSend);
-      setSubmissionResult(result);
-      localStorage.removeItem(STORAGE_KEY);
-    } catch (err) {
-      setStepError(
-        err instanceof Error
-          ? err.message
-          : 'Erro ao enviar solicitação. Tente novamente.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    localStorage.removeItem(STORAGE_KEY);
+    // Defer state swap until after the browser initiates the anchor navigation
+    window.setTimeout(() => setSubmitted(true), 0);
   };
 
   const handleStartNewQuote = () => {
     setFormState(INITIAL_QUOTE_STATE);
-    setSubmissionResult(null);
+    setSubmitted(false);
     setCurrentStep(0);
     setHighestVisited(0);
     setStepError(null);
@@ -362,12 +267,12 @@ export function QuoteSection() {
     )?.label ?? '';
 
   return (
-    <QuoteWrapper id="orcamento" aria-label="Solicitação de orçamento PDDuoClima">
-      <AirflowBackground mode="teste" intensity="cooling" />
+    <QuoteWrapper id="orcamento" aria-label="Solicitação de orçamento PD DuoClima">
+      <AirflowBackground mode="quote" />
 
       <QuoteContainer>
         <SectionIntro>
-          <SectionKicker>Atendimento PDDuoClima · Orçamento Online</SectionKicker>
+          <SectionKicker>Atendimento PD DuoClima · Orçamento Online</SectionKicker>
           <SectionHeading>Solicite seu orçamento sob medida</SectionHeading>
           <SectionLead>
             Responda apenas o essencial sobre seu local e aparelho para que
@@ -375,7 +280,7 @@ export function QuoteSection() {
           </SectionLead>
         </SectionIntro>
 
-        {!submissionResult && (
+        {!submitted && (
           <StepperBar role="tablist" aria-label="Etapas do orçamento">
             {STEP_LABELS.map((label, idx) => {
               const reachable = idx <= highestVisited || idx <= currentStep;
@@ -400,38 +305,31 @@ export function QuoteSection() {
         )}
 
         <QuoteFormCard>
-          {submissionResult ? (
+          {submitted ? (
             <ConfirmationPanel>
               <ConfirmationHeaderRow>
                 <CheckCircle2 size={28} color="#38BDF8" />
                 <QuestionTitle>
-                  Solicitação enviada com sucesso!
+                  Redirecionando para o WhatsApp!
                 </QuestionTitle>
               </ConfirmationHeaderRow>
 
-              <ProtocolBadge>
-                Protocolo: {submissionResult.protocol}
-              </ProtocolBadge>
-
               <QuestionHint>
-                Recebemos os dados do seu pedido para{' '}
+                A mensagem completa com todos os dados do seu pedido para{' '}
                 <strong>{serviceLabel}</strong> em nome de{' '}
-                <strong>{formState.contact.fullName}</strong>. Nossa equipe
-                entrará em contato pelo WhatsApp{' '}
-                <strong>{formState.contact.whatsapp}</strong>.
+                <strong>{formState.contact.fullName}</strong> já foi montada.
+                Caso o WhatsApp não tenha aberto automaticamente, clique no botão
+                abaixo.
               </QuestionHint>
 
               <ConfirmationActionRow>
                 <WhatsAppConfirmAnchor
-                  href={buildQuoteWhatsAppUrl(
-                    formState,
-                    submissionResult.protocol
-                  )}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <MessageCircle size={18} />
-                  <span>Enviar resumo agora no WhatsApp</span>
+                  <span>Abrir conversa no WhatsApp</span>
                 </WhatsAppConfirmAnchor>
 
                 <SecondaryActionButton
@@ -531,60 +429,116 @@ export function QuoteSection() {
               {/* STEP 2: EQUIPMENT INFORMATION */}
               {currentStep === 1 && (
                 <>
-                  <StepSectionBlock>
-                    <QuestionTitle>
-                      Você já possui um aparelho de ar-condicionado?
-                    </QuestionTitle>
-                    <ChoiceRow>
-                      {[
-                        { id: 'sim', label: 'Sim, já possuo' },
-                        { id: 'nao', label: 'Ainda não possuo' },
-                      ].map((item) => (
-                        <ChoiceButton
-                          key={item.id}
-                          type="button"
-                          $selected={formState.equipment.hasEquipment === item.id}
-                          onClick={() =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              equipment: {
-                                ...prev.equipment,
-                                hasEquipment: item.id as 'sim' | 'nao',
-                              },
-                            }))
-                          }
-                        >
-                          {item.label}
-                        </ChoiceButton>
-                      ))}
-                    </ChoiceRow>
-                  </StepSectionBlock>
+                  {shouldShowHasEquipmentQuestion && (
+                    <StepSectionBlock>
+                      <QuestionTitle>
+                        Você já possui um aparelho de ar-condicionado?
+                      </QuestionTitle>
+                      <ChoiceRow>
+                        {[
+                          { id: 'sim', label: 'Sim, já possuo' },
+                          { id: 'nao', label: 'Ainda não possuo' },
+                        ].map((item) => (
+                          <ChoiceButton
+                            key={item.id}
+                            type="button"
+                            $selected={formState.equipment.hasEquipment === item.id}
+                            onClick={() =>
+                              setFormState((prev) => ({
+                                ...prev,
+                                equipment: {
+                                  ...prev.equipment,
+                                  hasEquipment: item.id as 'sim' | 'nao',
+                                },
+                              }))
+                            }
+                          >
+                            {item.label}
+                          </ChoiceButton>
+                        ))}
+                      </ChoiceRow>
+                      <PastelHelperText
+                        $visible={
+                          formState.equipment.hasEquipment === 'sim' ||
+                          formState.equipment.hasEquipment === 'nao'
+                        }
+                        aria-live="polite"
+                      >
+                        {formState.equipment.hasEquipment === 'sim'
+                          ? 'Ótimo! Vamos instalar seu equipamento conforme o manual do fabricante.'
+                          : formState.equipment.hasEquipment === 'nao'
+                            ? 'Sem problemas! Vamos lhe indicar o melhor equipamento para a sua realidade.'
+                            : ''}
+                      </PastelHelperText>
+                    </StepSectionBlock>
+                  )}
 
-                  <ConditionalGroupDivider>
-                    <QuestionTitle>Qual é o tipo de equipamento?</QuestionTitle>
-                    <ChoiceRow>
-                      {EQUIPMENT_TYPE_OPTIONS.map((typeOption) => (
-                        <ChoiceButton
-                          key={typeOption}
-                          type="button"
-                          $selected={
-                            formState.equipment.equipmentType === typeOption
-                          }
-                          onClick={() =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              equipment: {
-                                ...prev.equipment,
-                                equipmentType: typeOption as EquipmentTypeOption,
-                              },
-                            }))
-                          }
+                  {effectiveHasEquipment !== 'nao' &&
+                    (shouldShowHasEquipmentQuestion ? (
+                      <ConditionalGroupDivider>
+                        <QuestionTitle>Qual é o tipo de equipamento?</QuestionTitle>
+                        <ChoiceRow>
+                          {EQUIPMENT_TYPE_OPTIONS.map((typeOption) => (
+                            <ChoiceButton
+                              key={typeOption}
+                              type="button"
+                              $selected={
+                                formState.equipment.equipmentType === typeOption
+                              }
+                              onClick={() =>
+                                setFormState((prev) => ({
+                                  ...prev,
+                                  equipment: {
+                                    ...prev.equipment,
+                                    equipmentType: typeOption as EquipmentTypeOption,
+                                  },
+                                }))
+                              }
+                            >
+                              {typeOption}
+                            </ChoiceButton>
+                          ))}
+                        </ChoiceRow>
+                        <PastelHelperText
+                          $visible={formState.equipment.equipmentType === 'Não sei'}
+                          aria-live="polite"
                         >
-                          {typeOption}
-                        </ChoiceButton>
-                      ))}
-                    </ChoiceRow>
-                  </ConditionalGroupDivider>
+                          Vamos identificar o tipo do seu equipamento.
+                        </PastelHelperText>
+                      </ConditionalGroupDivider>
+                    ) : (
+                      <StepSectionBlock>
+                        <QuestionTitle>Qual é o tipo de equipamento?</QuestionTitle>
+                        <ChoiceRow>
+                          {EQUIPMENT_TYPE_OPTIONS.map((typeOption) => (
+                            <ChoiceButton
+                              key={typeOption}
+                              type="button"
+                              $selected={
+                                formState.equipment.equipmentType === typeOption
+                              }
+                              onClick={() =>
+                                setFormState((prev) => ({
+                                  ...prev,
+                                  equipment: {
+                                    ...prev.equipment,
+                                    equipmentType: typeOption as EquipmentTypeOption,
+                                  },
+                                }))
+                              }
+                            >
+                              {typeOption}
+                            </ChoiceButton>
+                          ))}
+                        </ChoiceRow>
+                        <PastelHelperText
+                          $visible={formState.equipment.equipmentType === 'Não sei'}
+                          aria-live="polite"
+                        >
+                          Vamos identificar o tipo do seu equipamento.
+                        </PastelHelperText>
+                      </StepSectionBlock>
+                    ))}
 
                   <TwoColFields>
                     <FieldLabel>
@@ -598,6 +552,10 @@ export function QuoteSection() {
                           aria-expanded={brandMenuOpen && brandSuggestions.length > 0}
                           value={formState.equipment.brandModel}
                           onFocus={() => {
+                            if (suppressBrandMenuRef.current) {
+                              suppressBrandMenuRef.current = false;
+                              return;
+                            }
                             setBrandMenuOpen(true);
                             setBrandHighlightIndex(0);
                           }}
@@ -645,7 +603,7 @@ export function QuoteSection() {
                               },
                             }));
                           }}
-                          placeholder="Digite a marca/modelo (ex: LG Dual Inverter, Samsung, Daikin...)"
+                          placeholder="Ex: LG Dual Inverter, Samsung..."
                         />
 
                         {brandMenuOpen && brandSuggestions.length > 0 && (
@@ -697,6 +655,7 @@ export function QuoteSection() {
                                   normalizedValue === brand.toLowerCase()
                                     ? ''
                                     : `${brand} `;
+                                setBrandMenuOpen(false);
                                 setFormState((prev) => ({
                                   ...prev,
                                   equipment: {
@@ -705,6 +664,7 @@ export function QuoteSection() {
                                   },
                                 }));
                                 if (nextValue) {
+                                  suppressBrandMenuRef.current = true;
                                   brandInputRef.current?.focus();
                                 }
                               }}
@@ -758,56 +718,30 @@ export function QuoteSection() {
                         </ChoiceButton>
                       ))}
                     </ChoiceRow>
-                  </StepSectionBlock>
 
-                  <ConditionalGroupDivider>
-                    <QuestionTitle>
-                      Fotos do equipamento e da etiqueta de identificação (opcional)
-                    </QuestionTitle>
-                    <QuestionHint>
-                      Se possível, envie fotos da unidade ou da etiqueta lateral —
-                      isso agiliza o diagnóstico sem precisar digitar dados técnicos.
-                    </QuestionHint>
-
-                    <UploadDropZone>
-                      <Upload size={18} />
-                      <span>Selecionar fotos do aparelho ou etiqueta</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={(e) => void handleEquipmentPhotoUpload(e)}
-                      />
-                    </UploadDropZone>
-
-                    {formState.equipment.photos.length > 0 && (
-                      <MediaPreviewGrid>
-                        {formState.equipment.photos.map((photo) => (
-                          <MediaPreviewItem key={photo.id}>
-                            <img src={photo.previewUrl} alt={photo.name} />
-                            <RemoveMediaButton
-                              type="button"
-                              aria-label={`Remover ${photo.name}`}
-                              onClick={() =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  equipment: {
-                                    ...prev.equipment,
-                                    photos: prev.equipment.photos.filter(
-                                      (item) => item.id !== photo.id
-                                    ),
-                                  },
-                                }))
-                              }
-                            >
-                              <X size={13} />
-                            </RemoveMediaButton>
-                            <MediaFileName>{photo.name}</MediaFileName>
-                          </MediaPreviewItem>
-                        ))}
-                      </MediaPreviewGrid>
+                    {formState.equipment.btus === 'Outro' && (
+                      <UnitInputGroup $compact>
+                        <DarkInput
+                          type="number"
+                          min={1000}
+                          step={500}
+                          value={formState.equipment.customBtus}
+                          onChange={(e) =>
+                            setFormState((prev) => ({
+                              ...prev,
+                              equipment: {
+                                ...prev.equipment,
+                                customBtus: e.target.value,
+                              },
+                            }))
+                          }
+                          placeholder="Ex: 36000"
+                          aria-label="Capacidade personalizada em BTUs"
+                        />
+                        <UnitSuffix>BTUs</UnitSuffix>
+                      </UnitInputGroup>
                     )}
-                  </ConditionalGroupDivider>
+                  </StepSectionBlock>
                 </>
               )}
 
@@ -840,28 +774,61 @@ export function QuoteSection() {
                         </FieldLabel>
 
                         <FieldLabel>
-                          <span>Qual é a metragem aproximada (m²)?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.areaSqm}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  areaSqm: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Ex: 25 m² (ou não sei)"
-                          />
+                          <span>Qual é a área aproximada do(s) cômodo(s)?</span>
+                          <UnitInputGroup>
+                            <DarkInput
+                              type="number"
+                              min={1}
+                              step="any"
+                              disabled={formState.additional.areaUnknown}
+                              value={
+                                formState.additional.areaUnknown
+                                  ? ''
+                                  : formState.additional.areaSqm
+                              }
+                              onChange={(e) =>
+                                setFormState((prev) => ({
+                                  ...prev,
+                                  additional: {
+                                    ...prev.additional,
+                                    areaSqm: e.target.value,
+                                  },
+                                }))
+                              }
+                              placeholder={
+                                formState.additional.areaUnknown
+                                  ? 'Não sei'
+                                  : 'Ex: 25'
+                              }
+                            />
+                            <UnitSuffix>m²</UnitSuffix>
+                          </UnitInputGroup>
+                          <InlineCheckboxLabel>
+                            <input
+                              type="checkbox"
+                              checked={formState.additional.areaUnknown}
+                              onChange={(e) =>
+                                setFormState((prev) => ({
+                                  ...prev,
+                                  additional: {
+                                    ...prev.additional,
+                                    areaUnknown: e.target.checked,
+                                    areaSqm: e.target.checked
+                                      ? ''
+                                      : prev.additional.areaSqm,
+                                  },
+                                }))
+                              }
+                            />
+                            <span>Não sei</span>
+                          </InlineCheckboxLabel>
                         </FieldLabel>
                       </TwoColFields>
 
                       <StepSectionBlock>
-                        <QuestionHint>
+                        <QuestionTitle>
                           Já existe infraestrutura para instalação (tubulação/ponto elétrico)?
-                        </QuestionHint>
+                        </QuestionTitle>
                         <ChoiceRow>
                           {[
                             { id: 'nao_sei', label: 'Não sei' },
@@ -883,42 +850,6 @@ export function QuoteSection() {
                                       | 'sim'
                                       | 'nao'
                                       | 'nao_sei',
-                                  },
-                                }))
-                              }
-                            >
-                              {opt.label}
-                            </ChoiceButton>
-                          ))}
-                        </ChoiceRow>
-                      </StepSectionBlock>
-
-                      <StepSectionBlock>
-                        <QuestionHint>
-                          O equipamento já foi adquirido ou precisa ser fornecido pela empresa?
-                        </QuestionHint>
-                        <ChoiceRow>
-                          {[
-                            { id: 'ja_adquirido', label: 'Já foi adquirido' },
-                            {
-                              id: 'fornecido_empresa',
-                              label: 'Precisa ser fornecido pela PDDuoClima',
-                            },
-                          ].map((opt) => (
-                            <ChoiceButton
-                              key={opt.id}
-                              type="button"
-                              $selected={
-                                formState.additional.equipmentSupply === opt.id
-                              }
-                              onClick={() =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  additional: {
-                                    ...prev.additional,
-                                    equipmentSupply: opt.id as
-                                      | 'ja_adquirido'
-                                      | 'fornecido_empresa',
                                   },
                                 }))
                               }
@@ -1182,9 +1113,12 @@ export function QuoteSection() {
                   )}
 
                   <ConditionalGroupDivider>
-                    <FieldLabel>
-                      <span>Descrição adicional ou observações (opcional)</span>
+                    <StepSectionBlock>
+                      <QuestionTitle>
+                        Descrição adicional ou observações (opcional)
+                      </QuestionTitle>
                       <DarkTextArea
+                        aria-label="Descrição adicional ou observações (opcional)"
                         value={formState.additional.extraNotes}
                         onChange={(e) =>
                           setFormState((prev) => ({
@@ -1197,59 +1131,7 @@ export function QuoteSection() {
                         }
                         placeholder="Altura da parede, acesso ao local, horário do condomínio ou outros detalhes úteis"
                       />
-                    </FieldLabel>
-
-                    <UploadDropZone>
-                      <Upload size={18} />
-                      <span>
-                        Anexar fotos ou vídeo curto do local/problema (opcional)
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*,video/*"
-                        multiple
-                        onChange={(e) => void handleExtraMediaUpload(e)}
-                      />
-                    </UploadDropZone>
-
-                    {formState.additional.extraMedia.length > 0 && (
-                      <MediaPreviewGrid>
-                        {formState.additional.extraMedia.map((media) => (
-                          <MediaPreviewItem key={media.id}>
-                            {media.kind === 'video' ? (
-                              <video src={media.previewUrl} muted />
-                            ) : (
-                              <img src={media.previewUrl} alt={media.name} />
-                            )}
-                            <RemoveMediaButton
-                              type="button"
-                              aria-label={`Remover ${media.name}`}
-                              onClick={() => {
-                                if (
-                                  media.kind === 'video' &&
-                                  media.previewUrl.startsWith('blob:')
-                                ) {
-                                  URL.revokeObjectURL(media.previewUrl);
-                                }
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  additional: {
-                                    ...prev.additional,
-                                    extraMedia:
-                                      prev.additional.extraMedia.filter(
-                                        (item) => item.id !== media.id
-                                      ),
-                                  },
-                                }));
-                              }}
-                            >
-                              <X size={13} />
-                            </RemoveMediaButton>
-                            <MediaFileName>{media.name}</MediaFileName>
-                          </MediaPreviewItem>
-                        ))}
-                      </MediaPreviewGrid>
-                    )}
+                    </StepSectionBlock>
                   </ConditionalGroupDivider>
                 </>
               )}
@@ -1280,22 +1162,45 @@ export function QuoteSection() {
                       </FieldLabel>
 
                       <FieldLabel>
-                        <span>WhatsApp *</span>
+                        <span>Telefone *</span>
                         <DarkInput
                           type="tel"
                           value={formState.contact.whatsapp}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const formatted = formatPhoneBr(e.target.value);
+                            const landline = isBrazilianLandline(formatted);
                             setFormState((prev) => ({
                               ...prev,
                               contact: {
                                 ...prev.contact,
-                                whatsapp: formatPhoneBr(e.target.value),
+                                whatsapp: formatted,
+                                isWhatsapp: whatsappManuallyToggledRef.current
+                                  ? prev.contact.isWhatsapp
+                                  : !landline,
                               },
-                            }))
-                          }
+                            }));
+                          }}
                           placeholder="(31) 99999-9999"
                           required
                         />
+                        <WhatsappToggleRow>
+                          <input
+                            type="checkbox"
+                            checked={formState.contact.isWhatsapp}
+                            onChange={(e) => {
+                              whatsappManuallyToggledRef.current = true;
+                              setFormState((prev) => ({
+                                ...prev,
+                                contact: {
+                                  ...prev.contact,
+                                  isWhatsapp: e.target.checked,
+                                },
+                              }));
+                            }}
+                          />
+                          <MessageCircle size={15} strokeWidth={2.2} />
+                          <span>É Whatsapp?</span>
+                        </WhatsappToggleRow>
                       </FieldLabel>
                     </TwoColFields>
 
@@ -1424,28 +1329,29 @@ export function QuoteSection() {
                     </SummaryBlockHeader>
                     <SummaryLine>
                       <span>Já possui aparelho: </span>
-                      {formState.equipment.hasEquipment === 'sim'
+                      {effectiveHasEquipment === 'sim'
                         ? 'Sim'
-                        : formState.equipment.hasEquipment === 'nao'
+                        : effectiveHasEquipment === 'nao'
                           ? 'Não'
                           : 'Não informado'}
                     </SummaryLine>
                     <SummaryLine>
                       <span>Tipo / Capacidade / Qtd: </span>
-                      {formState.equipment.equipmentType || 'Não informado'} ·{' '}
-                      {formState.equipment.btus || 'BTUs não informados'} ·{' '}
-                      {formState.equipment.quantity || '1'} un.
+                      {effectiveHasEquipment === 'nao'
+                        ? 'A definir'
+                        : formState.equipment.equipmentType || 'Não informado'}{' '}
+                      ·{' '}
+                      {formState.equipment.btus === 'Outro'
+                        ? formState.equipment.customBtus
+                          ? `${formState.equipment.customBtus} BTUs`
+                          : 'Outro (não informado)'
+                        : formState.equipment.btus || 'BTUs não informados'}{' '}
+                      · {formState.equipment.quantity || '1'} un.
                     </SummaryLine>
                     {formState.equipment.brandModel && (
                       <SummaryLine>
                         <span>Marca/Modelo: </span>
                         {formState.equipment.brandModel}
-                      </SummaryLine>
-                    )}
-                    {formState.equipment.photos.length > 0 && (
-                      <SummaryLine>
-                        <span>Fotos anexadas: </span>
-                        {formState.equipment.photos.length} arquivo(s)
                       </SummaryLine>
                     )}
                   </SummaryBlock>
@@ -1468,11 +1374,17 @@ export function QuoteSection() {
                       </SummaryLine>
                     )}
                     {isInstallOrProject &&
-                      formState.additional.environmentsCount && (
+                      (formState.additional.environmentsCount ||
+                        formState.additional.areaSqm ||
+                        formState.additional.areaUnknown) && (
                         <SummaryLine>
                           <span>Ambientes / Área: </span>
-                          {formState.additional.environmentsCount} amb. ·{' '}
-                          {formState.additional.areaSqm || 'm² não informado'}
+                          {formState.additional.environmentsCount || '—'} amb. ·{' '}
+                          {formState.additional.areaUnknown
+                            ? 'Área não informada'
+                            : formState.additional.areaSqm
+                              ? `${formState.additional.areaSqm} m²`
+                              : 'm² não informado'}
                         </SummaryLine>
                       )}
                     {isMaintenanceOrRepair &&
@@ -1489,11 +1401,8 @@ export function QuoteSection() {
                       </SummaryLine>
                     )}
                     <SummaryLine>
-                      <span>Observações / Anexos: </span>
+                      <span>Observações: </span>
                       {formState.additional.extraNotes || 'Nenhuma observação'}
-                      {formState.additional.extraMedia.length > 0
-                        ? ` (${formState.additional.extraMedia.length} mídia(s))`
-                        : ''}
                     </SummaryLine>
                   </SummaryBlock>
 
@@ -1513,8 +1422,9 @@ export function QuoteSection() {
                       {formState.contact.fullName}
                     </SummaryLine>
                     <SummaryLine>
-                      <span>WhatsApp: </span>
+                      <span>Telefone: </span>
                       {formState.contact.whatsapp}
+                      {formState.contact.isWhatsapp ? ' (WhatsApp)' : ''}
                       {formState.contact.email
                         ? ` · ${formState.contact.email}`
                         : ''}
@@ -1560,16 +1470,15 @@ export function QuoteSection() {
                     <ArrowRight size={17} />
                   </PrimaryActionButton>
                 ) : (
-                  <PrimaryActionButton
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void handleSubmitQuote()}
+                  <PrimaryActionAnchor
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleWhatsAppSubmitClick}
                   >
-                    <span>
-                      {submitting ? 'Enviando...' : 'Solicitar orçamento'}
-                    </span>
-                    <Check size={17} />
-                  </PrimaryActionButton>
+                    <span>Solicitar orçamento</span>
+                    <MessageCircle size={17} />
+                  </PrimaryActionAnchor>
                 )}
               </FormFooterNav>
             </>

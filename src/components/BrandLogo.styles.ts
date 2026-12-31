@@ -1,10 +1,11 @@
 import styled from 'styled-components';
 
 export const FloatingLogoLink = styled.a`
+  --logo-dark-progress: 0;
   position: fixed;
-  top: 22px;
-  left: 28px;
-  z-index: 60;
+  top: 16px;
+  left: 24px;
+  z-index: 40;
   display: inline-flex;
   align-items: center;
   text-decoration: none;
@@ -16,38 +17,73 @@ export const FloatingLogoLink = styled.a`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    top: 16px;
-    left: 16px;
+    top: 12px;
+    left: 12px;
   }
 `;
 
-export const LogoImage = styled.img`
-  height: 44px;
+export const LogoCrossfadeStack = styled.span`
+  display: inline-grid;
+  align-items: center;
+`;
+
+export const LogoImageLayer = styled.img<{ $variant: 'light' | 'dark' }>`
+  grid-area: 1 / 1;
+  height: 80px;
   width: auto;
-  max-width: 200px;
+  max-width: 392px;
   object-fit: contain;
+  object-position: left center;
   display: block;
+  user-select: none;
+  will-change: opacity;
+  opacity: ${({ $variant }) =>
+    $variant === 'light'
+      ? 'calc(1 - var(--logo-dark-progress, 0))'
+      : 'var(--logo-dark-progress, 0)'};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    height: 36px;
+    height: 48px;
+    max-width: 246px;
   }
 `;
 
-export const LogoFallbackText = styled.span`
+export const LogoFallbackLayer = styled.span<{ $variant: 'light' | 'dark' }>`
+  grid-area: 1 / 1;
   font-family: ${({ theme }) => theme.fonts.display};
-  font-size: 1.375rem;
+  font-size: 2.3rem;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: ${({ theme }) => theme.colors.inkPrimary};
-  padding: 6px 12px;
+  padding: 10px 22px;
   border-radius: ${({ theme }) => theme.radii.md};
-  background-color: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(8px);
-  border: 1px solid ${({ theme }) => theme.colors.borderHairline};
   white-space: nowrap;
+  will-change: opacity;
+  opacity: ${({ $variant }) =>
+    $variant === 'light'
+      ? 'calc(1 - var(--logo-dark-progress, 0))'
+      : 'var(--logo-dark-progress, 0)'};
+
+  color: ${({ $variant, theme }) =>
+    $variant === 'light' ? theme.colors.inkPrimary : theme.colors.inkInverse};
+  background-color: ${({ $variant }) =>
+    $variant === 'light'
+      ? 'rgba(255, 255, 255, 0.88)'
+      : 'rgba(9, 20, 32, 0.82)'};
+  backdrop-filter: blur(8px);
+  border: 1px solid
+    ${({ $variant, theme }) =>
+      $variant === 'light'
+        ? theme.colors.borderHairline
+        : theme.colors.borderDarkHairline};
 
   strong {
-    color: ${({ theme }) => theme.colors.accent};
+    color: ${({ $variant, theme }) =>
+      $variant === 'light' ? theme.colors.accent : theme.colors.accentCyan};
     font-weight: 700;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 1.5rem;
+    padding: 6px 15px;
   }
 `;

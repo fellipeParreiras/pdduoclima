@@ -140,7 +140,35 @@ export function AirConditioner3D({
       50
     );
 
+    let isMobileLayout = window.innerWidth <= 1024;
+    let mobileVisibleHalfHeight = 2.05;
+    let mobileVisibleHalfWidth = 2.2;
+    let mobileAcScale = 0.78;
+
     const updateCameraFraming = (w: number, h: number) => {
+      isMobileLayout = window.innerWidth <= 1024;
+      if (isMobileLayout) {
+        const aspect = Math.max(w / Math.max(h, 1), 0.5);
+        camera.aspect = aspect;
+        const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(40 / 2));
+        mobileAcScale = aspect < 1.1 ? 0.68 : 0.78;
+        const acFrontHalfWidth = 2.52 * mobileAcScale;
+        const acFrontZ = 0.68 * mobileAcScale;
+        const minDistForWidth = acFrontHalfWidth / (0.86 * aspect * tanHalfFov);
+        const minDistForHeight = (2.15 * mobileAcScale) / (0.88 * tanHalfFov);
+        const fitZ = Math.max(
+          minDistForWidth + acFrontZ,
+          minDistForHeight + acFrontZ,
+          5.3
+        );
+        mobileVisibleHalfHeight = fitZ * tanHalfFov;
+        mobileVisibleHalfWidth = mobileVisibleHalfHeight * aspect;
+        camera.position.set(0, 0, fitZ);
+        camera.lookAt(0, 0, 0);
+        camera.updateProjectionMatrix();
+        return;
+      }
+
       const aspect = Math.max(w / Math.max(h, 1), 0.8);
       camera.aspect = aspect;
       const fitZ = Math.max(4.75, 4.75 * (1.85 / Math.min(aspect, 1.85)));
@@ -282,15 +310,25 @@ export function AirConditioner3D({
       const elapsed = clock.getElapsedTime();
       const feature = activeFeatureRef.current;
 
-      acRig.root.position.y = 0.24 + Math.sin(elapsed * 1.4) * 0.02;
-      acRig.root.rotation.y = -0.48 + Math.sin(elapsed * 0.7) * 0.012;
+      const baseAcY = isMobileLayout
+        ? Math.max(
+            mobileVisibleHalfHeight * 0.42,
+            mobileVisibleHalfHeight - 0.68 * mobileAcScale - 0.12
+          )
+        : 0.24;
+      const baseAcRotY = isMobileLayout ? 0 : -0.48;
+      const acScale = isMobileLayout ? mobileAcScale : 0.98;
+      acRig.root.scale.setScalar(acScale);
+      acRig.root.position.y = baseAcY + Math.sin(elapsed * 1.4) * 0.02;
+      acRig.root.rotation.y = baseAcRotY + Math.sin(elapsed * 0.7) * 0.012;
       acRig.root.updateMatrixWorld();
 
       const fanSpeed = feature ? 9.5 : 2.2;
       acRig.fanDrum.rotation.x -= delta * fanSpeed;
 
+      const targetSpread = isMobileLayout ? mobileVisibleHalfWidth * 0.72 : 2.5;
       const desiredTargetX = feature
-        ? ((feature.targetPercentX - 50) / 50) * 2.5
+        ? ((feature.targetPercentX - 50) / 50) * targetSpread
         : 0;
       currentTargetX = THREE.MathUtils.damp(
         currentTargetX,
@@ -299,7 +337,12 @@ export function AirConditioner3D({
         delta
       );
 
-      _targetWorld.set(currentTargetX, -1.35, 0.95);
+      const particleTargetY = isMobileLayout
+        ? -mobileVisibleHalfHeight * 0.98
+        : -1.45;
+      const particleTargetZ = isMobileLayout ? 1.15 : 0.75;
+
+      _targetWorld.set(currentTargetX, particleTargetY + 0.1, particleTargetZ + 0.2);
       _targetLocal.copy(_targetWorld);
       acRig.root.worldToLocal(_targetLocal);
 
@@ -362,8 +405,8 @@ export function AirConditioner3D({
           const startZ = _bladeWorldPos.z;
 
           const endX = currentTargetX + particleSeeds[i * 2 + 1] * 1.05;
-          const endY = -1.45;
-          const endZ = 0.75;
+          const endY = particleTargetY;
+          const endZ = particleTargetZ;
 
           const swirl = Math.sin(p * Math.PI * 2 + i) * 0.05 * p;
           posAttr.setXYZ(
@@ -427,13 +470,13 @@ export function AirConditioner3D({
         {webglUnavailable ? (
           <WebGlFallback>
             <Wind size={24} />
-            <span>PDDuoClima Split Inverter · 3D Viewport</span>
+            <span>PD DuoClima Split Inverter · 3D</span>
           </WebGlFallback>
         ) : (
           <WebGlMount
             ref={mountRef}
             role="img"
-            aria-label="Ar-condicionado split 3D da PDDuoClima voltado para a esquerda"
+            aria-label="Ar-condicionado split 3D da PD DuoClima"
           />
         )}
       </CanvasViewport>

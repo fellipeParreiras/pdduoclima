@@ -1,14 +1,20 @@
 import type { ClimateFeature } from '../types/landing';
 
-export const COMPANY_NAME = 'PDDuoClima';
+export const COMPANY_NAME = 'PD DuoClima';
 
-export const LOGO_IMAGE_URL = '/pdduoclima.png';
+export const LOGO_LIGHT_BG_URL = '/pdduoclima-logo-fundo-claro.svg';
 
-export const PEDRO_PORTRAIT_URL = '/images/pedro_braco_cruzado.jpg';
+export const LOGO_DARK_BG_URL = '/pdduoclima-logo-fundo-escuro.svg';
+
+export const LOGO_IMAGE_URL = LOGO_LIGHT_BG_URL;
+
+export const PEDRO_PORTRAIT_URL = '/images/pedro_braco_cruzado.png';
+
+export const PEDRO_FRONT_PORTRAIT_URL = '/images/pedro_frente.png';
 
 export const WHATSAPP_URL = (() => {
   const phone = '553186254444';
-  const message = 'Olá PDDuoClima!\nGostaria de um orçamento, poderia me auxiliar?';
+  const message = 'Olá PD DuoClima!\nGostaria de um orçamento, poderia me auxiliar?';
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 })();
 

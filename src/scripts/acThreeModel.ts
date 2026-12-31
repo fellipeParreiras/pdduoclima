@@ -41,7 +41,7 @@ function drawDisplayTexture(
   ctx.fillStyle = '#CBD5E1';
   ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('PDDuoClima', 38, canvas.height * 0.34);
+  ctx.fillText('PD DuoClima', 38, canvas.height * 0.34);
 
   ctx.fillStyle = active ? '#38BDF8' : '#64748B';
   ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';

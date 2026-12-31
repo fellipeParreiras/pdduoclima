@@ -3,30 +3,37 @@ import styled from 'styled-components';
 export const AcStageWrapper = styled.div`
   position: relative;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: stretch;
   margin-bottom: 10px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    z-index: 4;
+    margin-bottom: 0;
+    pointer-events: none;
+  }
 `;
 
 export const CanvasViewport = styled.div`
   position: relative;
   width: 100%;
-  height: 350px;
+  max-width: 100%;
+  height: clamp(230px, 38dvh, 350px);
   overflow: hidden;
   border-radius: ${({ theme }) => theme.radii.lg};
-  background: linear-gradient(
-    135deg,
-    rgba(255, 0, 170, 0.22) 0%,
-    rgba(0, 0, 0, 0.34) 100%
-  );
+  background: transparent;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    height: 300px;
-  }
-
-  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    height: 235px;
+    height: 100%;
+    background: transparent;
+    border-radius: 0;
+    overflow: hidden;
   }
 `;
 
@@ -35,11 +42,17 @@ export const WebGlMount = styled.div`
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    pointer-events: none;
+  }
 
   canvas {
     display: block;
     width: 100% !important;
     height: 100% !important;
+    max-width: 100%;
   }
 `;
 
@@ -58,6 +71,7 @@ export const AudioToggleButton = styled.button`
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  pointer-events: auto;
   transition:
     background-color ${({ theme }) => theme.transitions.fast},
     color ${({ theme }) => theme.transitions.fast},

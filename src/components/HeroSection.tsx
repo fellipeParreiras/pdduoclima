@@ -9,13 +9,14 @@ import {
 } from 'lucide-react';
 import {
   CLIMATE_FEATURES,
+  PEDRO_FRONT_PORTRAIT_URL,
   PEDRO_PORTRAIT_URL,
+  acAudioEngine,
   scrollToSection,
   useTransparentCutout,
 } from '../scripts';
 import type { ClimateFeature } from '../types/landing';
 import { AirConditioner3D } from './AirConditioner3D';
-import { AirflowBackground } from './AirflowBackground';
 import { BrandEmblem, HERO_MARQUEE_BRANDS } from './BrandLogos';
 import {
   CutoutFallback,
@@ -41,6 +42,9 @@ import {
   MarqueeBrandItem,
   MarqueeGroup,
   MarqueeTrack,
+  MobileAcManStage,
+  MobileCutoutImage,
+  MobileCutoutStage,
   PrimaryCtaButton,
   RightColumn,
 } from './HeroSection.styles';
@@ -62,8 +66,12 @@ export function HeroSection() {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [cycleIndex, setCycleIndex] = useState<number>(0);
   const [portraitFailed, setPortraitFailed] = useState(false);
+  const [frontPortraitFailed, setFrontPortraitFailed] = useState(false);
 
   const transparentPortraitSrc = useTransparentCutout(PEDRO_PORTRAIT_URL);
+  const transparentFrontPortraitSrc = useTransparentCutout(
+    PEDRO_FRONT_PORTRAIT_URL
+  );
 
   // Cycle automatically across icons when none are hovered
   useEffect(() => {
@@ -81,19 +89,18 @@ export function HeroSection() {
   const activeFeature = hoveredFeature ?? CLIMATE_FEATURES[cycleIndex];
 
   return (
-    <HeroWrapper id="hero" aria-label="PDDuoClima hero overview">
-      <AirflowBackground mode="hero" />
+    <HeroWrapper id="hero" aria-label="Apresentação PD DuoClima">
       <HeroNoiseOverlay aria-hidden="true" />
 
       <LeftCutoutStage>
         {portraitFailed ? (
-          <CutoutFallback role="img" aria-label="Técnico PDDuoClima">
+          <CutoutFallback role="img" aria-label="Técnico PD DuoClima">
             <User size={64} strokeWidth={1.25} />
           </CutoutFallback>
         ) : (
           <CutoutImage
             src={transparentPortraitSrc}
-            alt="Técnico de climatização PDDuoClima voltado para a direita"
+            alt="Técnico de climatização PD DuoClima voltado para a direita"
             referrerPolicy="no-referrer"
             onError={() => setPortraitFailed(true)}
           />
@@ -105,15 +112,35 @@ export function HeroSection() {
 
         <RightColumn>
           <FeaturePanel>
-            <AirConditioner3D
-              activeFeature={activeFeature}
-              isManuallyHovered={hoveredFeature !== null}
-            />
+            <MobileAcManStage>
+              <MobileCutoutStage>
+                {frontPortraitFailed ? (
+                  <CutoutFallback role="img" aria-label="Técnico PD DuoClima">
+                    <User size={56} strokeWidth={1.25} />
+                  </CutoutFallback>
+                ) : (
+                  <MobileCutoutImage
+                    src={transparentFrontPortraitSrc}
+                    alt="Técnico de climatização PD DuoClima de frente"
+                    referrerPolicy="no-referrer"
+                    onError={() => setFrontPortraitFailed(true)}
+                  />
+                )}
+              </MobileCutoutStage>
+
+              <AirConditioner3D
+                activeFeature={activeFeature}
+                isManuallyHovered={hoveredFeature !== null}
+              />
+            </MobileAcManStage>
 
             <FeatureIconGrid
               role="list"
-              aria-label="Serviços PDDuoClima"
-              onMouseLeave={() => setHoveredId(null)}
+              aria-label="Serviços PD DuoClima"
+              onMouseLeave={() => {
+                setHoveredId(null);
+                acAudioEngine.setBlowingIntensity(false);
+              }}
             >
               {CLIMATE_FEATURES.map((feature) => {
                 const isActive = activeFeature.id === feature.id;
@@ -123,10 +150,26 @@ export function HeroSection() {
                     key={feature.id}
                     type="button"
                     $active={isActive}
-                    onMouseEnter={() => setHoveredId(feature.id)}
+                    onMouseEnter={() => {
+                      const changed = hoveredId !== feature.id;
+                      setHoveredId(feature.id);
+                      acAudioEngine.unlock();
+                      acAudioEngine.setBlowingIntensity(true);
+                      if (changed) {
+                        acAudioEngine.playLouverShift();
+                      }
+                    }}
                     onFocus={() => setHoveredId(feature.id)}
-                    onBlur={() => setHoveredId(null)}
-                    onClick={() => setHoveredId(feature.id)}
+                    onBlur={() => {
+                      setHoveredId(null);
+                      acAudioEngine.setBlowingIntensity(false);
+                    }}
+                    onClick={() => {
+                      setHoveredId(feature.id);
+                      acAudioEngine.unlock();
+                      acAudioEngine.setBlowingIntensity(true);
+                      acAudioEngine.playLouverShift();
+                    }}
                   >
                     <IconBadge $active={isActive}>
                       {renderFeatureIcon(feature.iconName)}
@@ -180,7 +223,7 @@ export function HeroSection() {
               </MarqueeBrandItem>
             ))}
           </MarqueeGroup>
-          <MarqueeGroup aria-hidden="true">
+          <MarqueeGroup aria-hidden="true" className="marquee-clone">
             {[
               ...HERO_MARQUEE_BRANDS,
               ...HERO_MARQUEE_BRANDS,

@@ -33,7 +33,7 @@ export const climateTheme: DefaultTheme = {
     xl: '20px',
   },
   spacing: {
-    headerHeight: '0px',
+    headerHeight: '108px',
     containerMax: '1320px',
   },
   transitions: {

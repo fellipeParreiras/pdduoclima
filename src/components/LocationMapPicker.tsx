@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
   APIProvider,
+  APILoadingStatus,
   AdvancedMarker,
   Map as GoogleMap,
   Pin,
+  useApiLoadingStatus,
   useMap,
   type MapMouseEvent,
 } from '@vis.gl/react-google-maps';
-import { Maximize2, Minimize2, MapPin, Search } from 'lucide-react';
+import { Minimize2, MapPin, Search } from 'lucide-react';
 import {
   extractCepDigits,
   geocodeAddressProxy,
@@ -21,10 +23,8 @@ import {
   LocationInputRow,
   LocationWrapper,
   MapCardShell,
-  MapExpandButton,
-  MapToolbar,
-  MapToolbarText,
-  MapUnavailableFallback,
+  MapMinimizeOverlayButton,
+  MapNoticeBanner,
   MapViewportContainer,
   MinimizedClickShield,
   SearchAddressButton,
@@ -62,6 +62,29 @@ function MapCameraSync({ lat, lng, expanded }: { lat: number; lng: number; expan
   return null;
 }
 
+function MapStatusWatcher({
+  onReady,
+  onUnavailable,
+}: {
+  onReady: () => void;
+  onUnavailable: () => void;
+}) {
+  const status = useApiLoadingStatus();
+
+  useEffect(() => {
+    if (
+      status === APILoadingStatus.FAILED ||
+      status === APILoadingStatus.AUTH_FAILURE
+    ) {
+      onUnavailable();
+    } else if (status === APILoadingStatus.LOADED) {
+      onReady();
+    }
+  }, [status, onReady, onUnavailable]);
+
+  return null;
+}
+
 export function LocationMapPicker({
   location,
   onChange,
@@ -69,9 +92,56 @@ export function LocationMapPicker({
   const [expanded, setExpanded] = useState(false);
   const [loadingLookup, setLoadingLookup] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [mapUnavailable, setMapUnavailable] = useState<boolean>(!MAPS_API_KEY);
+  const [mapReady, setMapReady] = useState<boolean>(false);
   const lastCepLookedUpRef = useRef<string>('');
   const locationRef = useRef(location);
   locationRef.current = location;
+  const mapUnavailableRef = useRef(mapUnavailable);
+  mapUnavailableRef.current = mapUnavailable;
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+
+  const markMapUnavailable = useCallback(() => {
+    mapUnavailableRef.current = true;
+    setMapUnavailable(true);
+    setMapReady(false);
+    setExpanded(false);
+  }, []);
+
+  const markMapReady = useCallback(() => {
+    if (mapUnavailableRef.current) return;
+    if (mapContainerRef.current?.querySelector('.gm-err-container')) {
+      markMapUnavailable();
+      return;
+    }
+    setMapReady(true);
+  }, [markMapUnavailable]);
+
+  useEffect(() => {
+    const handleMapsFailure = () => markMapUnavailable();
+    window.addEventListener('gmp-quota-exceeded', handleMapsFailure);
+    return () =>
+      window.removeEventListener('gmp-quota-exceeded', handleMapsFailure);
+  }, [markMapUnavailable]);
+
+  useEffect(() => {
+    if (mapUnavailable || !MAPS_API_KEY) return;
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    if (container.querySelector('.gm-err-container')) {
+      markMapUnavailable();
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      if (container.querySelector('.gm-err-container')) {
+        markMapUnavailable();
+      }
+    });
+    observer.observe(container, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [mapUnavailable, markMapUnavailable]);
 
   const handleQueryChange = (rawValue: string) => {
     const digits = extractCepDigits(rawValue);
@@ -140,13 +210,22 @@ export function LocationMapPicker({
       return;
     }
 
+    if (mapUnavailable) {
+      setStatusMessage(
+        'Endereço registrado. Para preenchimento automático, informe um CEP de 8 dígitos.'
+      );
+      return;
+    }
+
     setLoadingLookup(true);
     setStatusMessage('Buscando endereço no mapa...');
     try {
       const geo = await geocodeAddressProxy(query);
       if (!geo) {
         setStatusMessage(
-          'Endereço não localizado automaticamente. Expanda o mapa para marcar o ponto.'
+          mapUnavailableRef.current
+            ? 'Endereço registrado. Para preenchimento automático, informe um CEP de 8 dígitos.'
+            : 'Endereço não localizado automaticamente. Expanda o mapa para marcar o ponto.'
         );
         return;
       }
@@ -189,9 +268,9 @@ export function LocationMapPicker({
           searchQuery: formatted,
           mapConfirmed: true,
         });
-        setStatusMessage('Endereço sincronizado com o marcador.');
+        setStatusMessage(null);
       } else {
-        setStatusMessage('Ponto marcado no mapa.');
+        setStatusMessage(null);
       }
     } finally {
       setLoadingLookup(false);
@@ -199,6 +278,7 @@ export function LocationMapPicker({
   };
 
   const handleMapClick = (event: MapMouseEvent) => {
+    if (mapUnavailableRef.current) return;
     if (!expanded) {
       setExpanded(true);
       return;
@@ -235,7 +315,7 @@ export function LocationMapPicker({
                 void handleSearchAddress();
               }
             }}
-            placeholder="Digite seu endereço, bairro, cidade ou CEP (ex: 30130-000)"
+            placeholder="Endereço ou CEP (ex: 30130-000)"
             aria-label="Endereço, bairro, cidade ou CEP"
           />
         </SearchInputWrapper>
@@ -253,60 +333,49 @@ export function LocationMapPicker({
       <StatusMetaLine>
         <span>
           {statusMessage ||
-            'Digite um CEP de 8 dígitos para preencher automaticamente ou marque no mapa.'}
+            (mapUnavailable
+              ? 'Digite um CEP de 8 dígitos para preencher automaticamente ou informe seu endereço.'
+              : 'Digite um CEP de 8 dígitos para preencher automaticamente ou marque no mapa.')}
         </span>
-        {location.mapConfirmed && (
-          <span>
-            Pin: {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
-          </span>
-        )}
       </StatusMetaLine>
 
-      <MapCardShell>
-        <MapToolbar>
-          <MapToolbarText>
-            {expanded
-              ? 'Clique no mapa ou arraste o marcador para ajustar o local exato'
-              : 'Visualização resumida do mapa'}
-          </MapToolbarText>
-
-          <MapExpandButton
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            aria-expanded={expanded}
-          >
-            {expanded ? (
-              <>
+      {!mapUnavailable && MAPS_API_KEY ? (
+        <MapCardShell>
+          <MapViewportContainer ref={mapContainerRef} $expanded={expanded}>
+            {expanded && (
+              <MapMinimizeOverlayButton
+                type="button"
+                onClick={() => setExpanded(false)}
+                aria-label="Minimizar mapa"
+              >
                 <Minimize2 size={14} />
                 <span>Minimizar mapa</span>
-              </>
-            ) : (
-              <>
-                <Maximize2 size={14} />
-                <span>Expandir mapa</span>
-              </>
+              </MapMinimizeOverlayButton>
             )}
-          </MapExpandButton>
-        </MapToolbar>
 
-        <MapViewportContainer $expanded={expanded}>
-          {!expanded && (
-            <MinimizedClickShield
-              type="button"
-              onClick={() => setExpanded(true)}
-              aria-label="Expandir mapa para selecionar localização"
-            >
-              Clique para expandir o mapa e selecionar sua localização
-            </MinimizedClickShield>
-          )}
+            {mapReady && !expanded && (
+              <MinimizedClickShield
+                type="button"
+                onClick={() => {
+                  if (!mapUnavailableRef.current) setExpanded(true);
+                }}
+                aria-label="Expandir mapa para selecionar localização"
+              >
+                Clique para expandir o mapa e selecionar sua localização
+              </MinimizedClickShield>
+            )}
 
-          {MAPS_API_KEY ? (
             <APIProvider
               apiKey={MAPS_API_KEY}
               language="pt-BR"
               region="BR"
               libraries={['marker']}
+              onError={markMapUnavailable}
             >
+              <MapStatusWatcher
+                onReady={markMapReady}
+                onUnavailable={markMapUnavailable}
+              />
               <GoogleMap
                 mapId="DEMO_MAP_ID"
                 internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
@@ -336,17 +405,17 @@ export function LocationMapPicker({
                 </AdvancedMarker>
               </GoogleMap>
             </APIProvider>
-          ) : (
-            <MapUnavailableFallback>
-              <MapPin size={22} />
-              <span>
-                Mapa indisponível no momento — você pode informar seu endereço ou
-                CEP acima normalmente.
-              </span>
-            </MapUnavailableFallback>
-          )}
-        </MapViewportContainer>
-      </MapCardShell>
+          </MapViewportContainer>
+        </MapCardShell>
+      ) : (
+        <MapNoticeBanner role="status">
+          <MapPin size={16} aria-hidden="true" />
+          <span>
+            Seleção por mapa indisponível no momento. Informe seu CEP ou endereço
+            acima normalmente.
+          </span>
+        </MapNoticeBanner>
+      )}
     </LocationWrapper>
   );
 }

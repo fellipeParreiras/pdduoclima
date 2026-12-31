@@ -47,12 +47,18 @@ const BRAND_FILE_SLUGS: Record<HeroBrandKey, string> = {
 };
 
 const LogoImg = styled.img<{ $compact?: boolean }>`
-  height: ${({ $compact }) => ($compact ? '24px' : '28px')};
-  width: auto;
+  width: ${({ $compact }) => ($compact ? '84px' : '96px')};
+  height: ${({ $compact }) => ($compact ? '26px' : '32px')};
   max-width: 100%;
   object-fit: contain;
+  object-position: center;
   flex-shrink: 0;
   display: block;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    width: ${({ $compact }) => ($compact ? '68px' : '74px')};
+    height: ${({ $compact }) => ($compact ? '22px' : '24px')};
+  }
 `;
 
 const FallbackBrandText = styled.span`

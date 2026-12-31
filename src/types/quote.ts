@@ -29,14 +29,6 @@ export type DesiredTimingOption =
   | 'Sem previsão definida'
   | '';
 
-export interface UploadedMediaItem {
-  id: string;
-  name: string;
-  kind: 'image' | 'video';
-  sizeBytes: number;
-  previewUrl: string;
-}
-
 export interface QuoteLocationState {
   searchQuery: string;
   cep: string;
@@ -55,16 +47,16 @@ export interface QuoteEquipmentState {
   equipmentType: EquipmentTypeOption;
   brandModel: string;
   btus: string;
+  customBtus: string;
   quantity: string;
-  photos: UploadedMediaItem[];
 }
 
 export interface QuoteAdditionalState {
   // Installations & projects
   environmentsCount: string;
   areaSqm: string;
+  areaUnknown: boolean;
   hasInfrastructure: 'sim' | 'nao' | 'nao_sei' | '';
-  equipmentSupply: 'ja_adquirido' | 'fornecido_empresa' | '';
   // Maintenance & repairs
   isWorking: 'sim' | 'parcial' | 'nao' | '';
   problemDescription: string;
@@ -78,14 +70,14 @@ export interface QuoteAdditionalState {
   shippingProblem: string;
   originCity: string;
   canTransportToCompany: 'sim' | 'nao' | '';
-  // General notes and optional media
+  // General notes
   extraNotes: string;
-  extraMedia: UploadedMediaItem[];
 }
 
 export interface QuoteContactState {
   fullName: string;
   whatsapp: string;
+  isWhatsapp: boolean;
   email: string;
   bestContactTime: string;
   desiredTiming: DesiredTimingOption;
@@ -99,10 +91,4 @@ export interface QuoteFormState {
   equipment: QuoteEquipmentState;
   additional: QuoteAdditionalState;
   contact: QuoteContactState;
-}
-
-export interface QuoteSubmissionResult {
-  ok: boolean;
-  protocol: string;
-  receivedAt: string;
 }

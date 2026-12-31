@@ -4,12 +4,16 @@ export const LocationWrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 `;
 
 export const LocationInputRow = styled.div`
   display: flex;
   gap: 10px;
   align-items: stretch;
+  min-width: 0;
+  max-width: 100%;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
     flex-direction: column;
@@ -19,6 +23,7 @@ export const LocationInputRow = styled.div`
 export const SearchInputWrapper = styled.div`
   position: relative;
   flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
 `;
@@ -82,6 +87,11 @@ export const SearchAddressButton = styled.button`
     opacity: 0.6;
     cursor: not-allowed;
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    width: 100%;
+    min-height: 44px;
+  }
 `;
 
 export const StatusMetaLine = styled.div`
@@ -101,40 +111,31 @@ export const MapCardShell = styled.div`
   overflow: hidden;
 `;
 
-export const MapToolbar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
-`;
-
-export const MapToolbarText = styled.span`
-  font-size: 0.8125rem;
-  color: ${({ theme }) => theme.colors.inkInverseMuted};
-`;
-
-export const MapExpandButton = styled.button`
+export const MapMinimizeOverlayButton = styled.button`
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 6px 12px;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: ${({ theme }) => theme.colors.accentCyan};
-  background-color: rgba(56, 189, 248, 0.12);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  color: ${({ theme }) => theme.colors.inkInverse};
+  background-color: rgba(9, 20, 32, 0.86);
+  border: 1px solid rgba(56, 189, 248, 0.45);
   border-radius: ${({ theme }) => theme.radii.sm};
+  backdrop-filter: blur(6px);
   white-space: nowrap;
-  flex-shrink: 0;
   cursor: pointer;
+  box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.55);
   transition:
     background-color ${({ theme }) => theme.transitions.fast},
     border-color ${({ theme }) => theme.transitions.fast};
 
   &:hover {
-    background-color: rgba(56, 189, 248, 0.22);
+    background-color: rgba(9, 20, 32, 0.96);
     border-color: ${({ theme }) => theme.colors.accentCyan};
   }
 `;
@@ -144,6 +145,10 @@ export const MapViewportContainer = styled.div<{ $expanded: boolean }>`
   width: 100%;
   height: ${({ $expanded }) => ($expanded ? '250px' : '96px')};
   transition: height 360ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    height: ${({ $expanded }) => ($expanded ? '210px' : '92px')};
+  }
 `;
 
 export const MinimizedClickShield = styled.button`
@@ -187,4 +192,22 @@ export const MapUnavailableFallback = styled.div`
   text-align: center;
   font-size: 0.84375rem;
   color: ${({ theme }) => theme.colors.inkInverseMuted};
+`;
+
+export const MapNoticeBanner = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: ${({ theme }) => theme.radii.md};
+  border: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
+  background-color: rgba(9, 20, 32, 0.52);
+  color: ${({ theme }) => theme.colors.inkInverseMuted};
+  font-size: 0.8125rem;
+  line-height: 1.4;
+
+  svg {
+    color: ${({ theme }) => theme.colors.accentCyan};
+    flex-shrink: 0;
+  }
 `;
