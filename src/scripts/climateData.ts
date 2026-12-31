@@ -12,11 +12,21 @@ export const PEDRO_PORTRAIT_URL = '/images/pedro_braco_cruzado.png';
 
 export const PEDRO_FRONT_PORTRAIT_URL = '/images/pedro_frente.png';
 
-export const WHATSAPP_URL = (() => {
-  const phone = '553186254444';
-  const message = 'Olá PD DuoClima!\nGostaria de um orçamento, poderia me auxiliar?';
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-})();
+/**
+ * Single source of truth for the business phone number.
+ * Change it here and every tel:/WhatsApp link and visible label follows.
+ */
+export const CONTACT_PHONE_DIGITS = '5531995377762';
+export const CONTACT_PHONE_DISPLAY = '(31) 99537-7762';
+export const CONTACT_PHONE_TEL_URL = `tel:+${CONTACT_PHONE_DIGITS}`;
+
+export function buildWhatsAppUrl(message: string): string {
+  return `https://wa.me/${CONTACT_PHONE_DIGITS}?text=${encodeURIComponent(message)}`;
+}
+
+export const WHATSAPP_URL = buildWhatsAppUrl(
+  'Olá PD DuoClima!\nGostaria de um orçamento, poderia me auxiliar?'
+);
 
 export const CLIMATE_FEATURES: ClimateFeature[] = [
   {

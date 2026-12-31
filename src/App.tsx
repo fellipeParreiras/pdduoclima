@@ -1,52 +1,97 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ThemeProvider } from 'styled-components';
-import {
-  BrandLogo,
-  HeroSection,
-  QuoteSection,
-  WhatsAppButton,
-} from './components';
+import { BrandLogo } from './components/BrandLogo';
+import { HeroSection } from './components/HeroSection';
+import { LocalContent, SiteFooter } from './components/LocalContent';
+import { WhatsAppButton } from './components/WhatsAppButton';
 import { useSingleScrollNavigation } from './scripts';
 import { GlobalStyles } from './styles/GlobalStyles';
 import { climateTheme } from './themes/climateTheme';
 import type { SectionId } from './types/landing';
 
-const SECTION_IDS: SectionId[] = ['hero', 'orcamento'];
+// The quote form pulls in the Google Maps library and the particle
+// background; load it as a separate chunk after the hero.
+const QuoteSection = lazy(() =>
+  import('./components/QuoteSection').then((module) => ({
+    default: module.QuoteSection,
+  }))
+);
+
+const SECTION_IDS: SectionId[] = ['hero', 'orcamento', 'servicos', 'faq'];
+
+function QuoteFallback({
+  sectionRef,
+}: {
+  sectionRef?: React.RefObject<HTMLElement | null>;
+}) {
+  return (
+    <section
+      ref={sectionRef}
+      id="orcamento"
+      aria-label="Solicitação de orçamento PD DuoClima"
+      style={{
+        minHeight: '100dvh',
+        backgroundColor: '#0d1015',
+        color: '#f4f8fc',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px',
+        textAlign: 'center',
+        fontFamily: "'Plus Jakarta Sans', sans-serif",
+        fontSize: '1.25rem',
+        fontWeight: 600,
+      }}
+    >
+      Solicite seu orçamento sob medida
+    </section>
+  );
+}
 
 export default function App() {
-  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
   useSingleScrollNavigation(SECTION_IDS);
 
+  // Only download/render the quote form chunk when it approaches the
+  // viewport; the fallback keeps the section height and anchor stable.
+  const [quoteNear, setQuoteNear] = useState(false);
+  const quoteFallbackRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    const handleQuota = () => setMapsQuotaExceeded(true);
-    window.addEventListener('gmp-quota-exceeded', handleQuota);
-    return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
-  }, []);
+    if (quoteNear) return undefined;
+    const el = quoteFallbackRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setQuoteNear(true);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setQuoteNear(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '800px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [quoteNear]);
 
   return (
     <ThemeProvider theme={climateTheme}>
       <GlobalStyles />
-      {mapsQuotaExceeded && (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
-          <span>
-            Google Maps Platform quota reached. If you are the app owner, visit{' '}
-            <a
-              href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline font-semibold text-amber-950 hover:text-amber-800"
-            >
-              maps developer site
-            </a>{' '}
-            for instructions to update your account.
-          </span>
-        </div>
-      )}
       <BrandLogo />
       <main>
         <HeroSection />
-        <QuoteSection />
+        {quoteNear ? (
+          <Suspense fallback={<QuoteFallback />}>
+            <QuoteSection />
+          </Suspense>
+        ) : (
+          <QuoteFallback sectionRef={quoteFallbackRef} />
+        )}
+        <LocalContent />
       </main>
+      <SiteFooter />
       <WhatsAppButton />
     </ThemeProvider>
   );

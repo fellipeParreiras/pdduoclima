@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { Volume2, VolumeX, Wind } from 'lucide-react';
-import { acAudioEngine } from '../scripts/acAudio';
+import { Wind } from 'lucide-react';
 import { createAirConditionerModel } from '../scripts/acThreeModel';
 import type { ClimateFeature } from '../types/landing';
+import { AirWaves } from './AirWaves';
 import {
   AcStageWrapper,
-  AudioToggleButton,
   CanvasViewport,
   WebGlFallback,
   WebGlMount,
@@ -20,7 +19,6 @@ interface AirConditioner3DProps {
 
 const _targetWorld = new THREE.Vector3();
 const _targetLocal = new THREE.Vector3();
-const _bladeWorldPos = new THREE.Vector3();
 
 function detectSoftwareGl(): boolean {
   try {
@@ -47,25 +45,8 @@ export function AirConditioner3D({
   const updateDisplayRef = useRef<((tempText: string, active: boolean) => void) | null>(
     null
   );
-  const prevHoveredFeatureIdRef = useRef<string | null>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
-  const [muted, setMuted] = useState(false);
-
-  useEffect(() => {
-    const unlockOnce = () => {
-      acAudioEngine.unlock();
-      acAudioEngine.setBlowingIntensity(isManuallyHoveredRef.current);
-    };
-
-    window.addEventListener('pointerdown', unlockOnce, { once: true });
-    window.addEventListener('keydown', unlockOnce, { once: true });
-
-    return () => {
-      window.removeEventListener('pointerdown', unlockOnce);
-      window.removeEventListener('keydown', unlockOnce);
-      acAudioEngine.dispose();
-    };
-  }, []);
+  const renderOnceRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     activeFeatureRef.current = activeFeature;
@@ -78,25 +59,10 @@ export function AirConditioner3D({
       );
     }
 
-    if (isManuallyHovered && activeFeature) {
-      acAudioEngine.unlock();
-      if (prevHoveredFeatureIdRef.current !== activeFeature.id) {
-        acAudioEngine.playLouverShift();
-      }
-      prevHoveredFeatureIdRef.current = activeFeature.id;
-    } else {
-      prevHoveredFeatureIdRef.current = null;
-    }
+    // Reduced-motion: repaint a single static frame for the new feature.
+    renderOnceRef.current?.();
 
-    acAudioEngine.setBlowingIntensity(isManuallyHovered);
   }, [activeFeature, isManuallyHovered]);
-
-  const handleToggleAudio = () => {
-    acAudioEngine.unlock();
-    const nextMuted = !muted;
-    acAudioEngine.setMuted(nextMuted);
-    setMuted(nextMuted);
-  };
 
   useEffect(() => {
     const container = mountRef.current;
@@ -119,8 +85,15 @@ export function AirConditioner3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
+    // Cap pixel ratio: full retina (2-3x) on a decorative WebGL canvas is
+    // the single biggest GPU fill cost on phones.
     renderer.setPixelRatio(
-      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2)
+      isSoftwareGl
+        ? 1
+        : Math.min(
+            window.devicePixelRatio || 1,
+            window.innerWidth <= 1024 ? 1 : 1.5
+          )
     );
     renderer.setClearColor(0x000000, 0);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -192,7 +165,8 @@ export function AirConditioner3D({
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
     keyLight.position.set(4.5, 6.2, 5.4);
     keyLight.castShadow = !isSoftwareGl;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    const shadowSize = window.innerWidth <= 1024 ? 512 : 1024;
+    keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     keyLight.shadow.camera.near = 1;
     keyLight.shadow.camera.far = 20;
     keyLight.shadow.camera.left = -4;
@@ -221,36 +195,6 @@ export function AirConditioner3D({
     if (activeFeatureRef.current) {
       acRig.updateDisplay('19.5°C', true);
     }
-
-    const particleCount = 130;
-    const particlePositions = new Float32Array(particleCount * 3);
-    const particleProgress = new Float32Array(particleCount);
-    const particleSeeds = new Float32Array(particleCount * 2);
-
-    for (let i = 0; i < particleCount; i++) {
-      particleProgress[i] = Math.random();
-      particleSeeds[i * 2] = (Math.random() - 0.5) * 2.8;
-      particleSeeds[i * 2 + 1] = (Math.random() - 0.5) * 0.42;
-    }
-
-    const particleGeo = new THREE.BufferGeometry();
-    particleGeo.setAttribute(
-      'position',
-      new THREE.BufferAttribute(particlePositions, 3)
-    );
-
-    const particleMat = new THREE.PointsMaterial({
-      color: 0x38bdf8,
-      size: 0.065,
-      transparent: true,
-      opacity: 0,
-      depthWrite: false,
-      sizeAttenuation: true,
-    });
-
-    const airflowPoints = new THREE.Points(particleGeo, particleMat);
-    airflowPoints.frustumCulled = false;
-    scene.add(airflowPoints);
 
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
@@ -282,9 +226,14 @@ export function AirConditioner3D({
     const clock = new THREE.Clock();
     let frameId = 0;
     let disposed = false;
+    let loopActive = false;
+    let intersecting = true;
+    let lastFrameTime = 0;
+    const reducedMotionQuery = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)'
+    );
 
     let currentFlapPitch = 0.25;
-    let currentAirOpacity = 0;
     let currentTargetX = 0;
 
     function afterDraw(cb: () => void) {
@@ -305,7 +254,19 @@ export function AirConditioner3D({
     }
 
     const tick = () => {
-      if (disposed) return;
+      if (disposed || !loopActive) return;
+
+      // Cap at ~45fps on smaller screens; delta-based animation keeps the
+      // same speed, the GPU just gets fewer, cheaper frames.
+      if (!isSoftwareGl && window.innerWidth <= 1024) {
+        const now = performance.now();
+        if (now - lastFrameTime < 1000 / 45) {
+          frameId = requestAnimationFrame(tick);
+          return;
+        }
+        lastFrameTime = now;
+      }
+
       const delta = Math.min(clock.getDelta(), 0.08);
       const elapsed = clock.getElapsedTime();
       const feature = activeFeatureRef.current;
@@ -337,12 +298,12 @@ export function AirConditioner3D({
         delta
       );
 
-      const particleTargetY = isMobileLayout
+      const airflowTargetY = isMobileLayout
         ? -mobileVisibleHalfHeight * 0.98
         : -1.45;
-      const particleTargetZ = isMobileLayout ? 1.15 : 0.75;
+      const airflowTargetZ = isMobileLayout ? 1.15 : 0.75;
 
-      _targetWorld.set(currentTargetX, particleTargetY + 0.1, particleTargetZ + 0.2);
+      _targetWorld.set(currentTargetX, airflowTargetY + 0.1, airflowTargetZ + 0.2);
       _targetLocal.copy(_targetWorld);
       acRig.root.worldToLocal(_targetLocal);
 
@@ -380,47 +341,13 @@ export function AirConditioner3D({
         }
       }
 
-      const targetOpacity = feature ? 0.78 : 0;
-      currentAirOpacity = THREE.MathUtils.damp(
-        currentAirOpacity,
-        targetOpacity,
-        8,
-        delta
-      );
-      particleMat.opacity = currentAirOpacity;
-
-      if (currentAirOpacity > 0.01) {
-        const posAttr = particleGeo.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < particleCount; i++) {
-          let p = particleProgress[i] + delta * 1.4;
-          if (p > 1) p -= 1;
-          particleProgress[i] = p;
-
-          const localOriginX = particleSeeds[i * 2];
-          _bladeWorldPos.set(localOriginX * 0.55, -0.45, 0.42);
-          _bladeWorldPos.applyMatrix4(acRig.root.matrixWorld);
-
-          const startX = _bladeWorldPos.x;
-          const startY = _bladeWorldPos.y;
-          const startZ = _bladeWorldPos.z;
-
-          const endX = currentTargetX + particleSeeds[i * 2 + 1] * 1.05;
-          const endY = particleTargetY;
-          const endZ = particleTargetZ;
-
-          const swirl = Math.sin(p * Math.PI * 2 + i) * 0.05 * p;
-          posAttr.setXYZ(
-            i,
-            THREE.MathUtils.lerp(startX, endX, p) + swirl,
-            THREE.MathUtils.lerp(startY, endY, p),
-            THREE.MathUtils.lerp(startZ, endZ, p)
-          );
-        }
-        posAttr.needsUpdate = true;
-      }
-
       renderer.render(scene, camera);
 
+      if (reducedMotionQuery?.matches) {
+        // Static frame only; no continuous loop under reduced motion.
+        loopActive = false;
+        return;
+      }
       if (isSoftwareGl) {
         afterDraw(tick);
       } else {
@@ -428,12 +355,62 @@ export function AirConditioner3D({
       }
     };
 
-    tick();
+    const startLoop = () => {
+      if (disposed || loopActive) return;
+      if (!intersecting || document.hidden) return;
+      loopActive = true;
+      clock.getDelta(); // discard time spent paused
+      tick();
+    };
+
+    const stopLoop = () => {
+      loopActive = false;
+      cancelAnimationFrame(frameId);
+      clearTimeout(frameId);
+    };
+
+    const syncLoop = () => {
+      if (intersecting && !document.hidden) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+
+    // Single static repaint (reduced-motion feature changes).
+    renderOnceRef.current = () => {
+      if (!reducedMotionQuery?.matches) return;
+      if (!intersecting || document.hidden || loopActive) return;
+      loopActive = true;
+      clock.getDelta();
+      tick();
+    };
+
+    const intersectionObserver =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              intersecting = entries.some((entry) => entry.isIntersecting);
+              syncLoop();
+            },
+            { threshold: 0 }
+          )
+        : null;
+    intersectionObserver?.observe(container);
+    document.addEventListener('visibilitychange', syncLoop);
+    reducedMotionQuery?.addEventListener?.('change', syncLoop);
+
+    startLoop();
 
     return () => {
       disposed = true;
+      loopActive = false;
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
+      intersectionObserver?.disconnect();
+      document.removeEventListener('visibilitychange', syncLoop);
+      reducedMotionQuery?.removeEventListener?.('change', syncLoop);
+      renderOnceRef.current = null;
       resizeObserver.disconnect();
       renderer.domElement.removeEventListener(
         'webglcontextlost',
@@ -443,8 +420,6 @@ export function AirConditioner3D({
         'webglcontextrestored',
         handleContextRestored
       );
-      particleGeo.dispose();
-      particleMat.dispose();
       envTexture.dispose();
       acRig.dispose();
       renderer.dispose();
@@ -458,14 +433,10 @@ export function AirConditioner3D({
   return (
     <AcStageWrapper aria-live="polite">
       <CanvasViewport>
-        <AudioToggleButton
-          type="button"
-          onClick={handleToggleAudio}
-          aria-label={muted ? 'Ativar som do ar-condicionado' : 'Silenciar som do ar-condicionado'}
-          title={muted ? 'Ativar som ambiente' : 'Silenciar som ambiente'}
-        >
-          {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
-        </AudioToggleButton>
+        <AirWaves
+          targetPercentX={activeFeature?.targetPercentX ?? 50}
+          active={activeFeature !== null}
+        />
 
         {webglUnavailable ? (
           <WebGlFallback>

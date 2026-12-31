@@ -56,34 +56,6 @@ export const WebGlMount = styled.div`
   }
 `;
 
-export const AudioToggleButton = styled.button`
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  z-index: 4;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid ${({ theme }) => theme.colors.borderHairline};
-  background-color: rgba(255, 255, 255, 0.78);
-  color: ${({ theme }) => theme.colors.inkSecondary};
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  pointer-events: auto;
-  transition:
-    background-color ${({ theme }) => theme.transitions.fast},
-    color ${({ theme }) => theme.transitions.fast},
-    border-color ${({ theme }) => theme.transitions.fast};
-
-  &:hover {
-    background-color: ${({ theme }) => theme.colors.canvasSurface};
-    color: ${({ theme }) => theme.colors.accent};
-    border-color: ${({ theme }) => theme.colors.accent};
-  }
-`;
-
 export const WebGlFallback = styled.div`
   position: absolute;
   inset: 16px 0;

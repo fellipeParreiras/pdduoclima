@@ -1,4 +1,4 @@
-export type SectionId = 'hero' | 'orcamento';
+export type SectionId = 'hero' | 'orcamento' | 'servicos' | 'faq';
 
 export type AirflowPresetMode = 'hero' | 'teste';
 

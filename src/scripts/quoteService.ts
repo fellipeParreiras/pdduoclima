@@ -1,3 +1,4 @@
+import { buildWhatsAppUrl } from './climateData';
 import type {
   QuoteFormState,
   ServiceLocationType,
@@ -516,5 +517,5 @@ export function buildQuoteWhatsAppUrl(state: QuoteFormState): string {
   }
   sections.push(contactLines.join('\n'));
 
-  return `https://wa.me/553186254444?text=${encodeURIComponent(sections.join('\n\n'))}`;
+  return buildWhatsAppUrl(sections.join('\n\n'));
 }
