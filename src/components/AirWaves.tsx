@@ -104,31 +104,26 @@ export function AirWaves({ targetPercentX, active }: AirWavesProps) {
       }
     };
 
-    /** Point along a particle's path at progress t (0 = vent, 1 = floor). */
-    const pathPoint = (p: WaveParticle, t: number) => {
-      const ventY = height * (width <= 1024 ? 0.34 : 0.42);
-      const startX = width / 2 + p.seedX * width * 0.27;
-      const endX =
-        (currentTargetX / 100) * width + p.seedEndX * width * 0.06;
-      const x = startX + (endX - startX) * t;
-      const y = ventY + (height * 0.99 - ventY) * t;
-      // Sideways sine sway grows as the air travels: the "ondinha".
-      const sway = Math.sin(t * Math.PI * 3 + p.phase) * p.amplitude * t;
-      return { x: x + sway, y };
-    };
-
     const drawParticle = (p: WaveParticle, globalAlpha: number) => {
       const tail = Math.max(0, p.progress - 0.16);
       const fade = Math.sin(Math.min(1, p.progress) * Math.PI);
       const alpha = p.alpha * fade * globalAlpha;
       if (alpha < 0.01) return;
+      // Inlined path math: no per-point object allocations per frame.
+      const ventY = height * (width <= 1024 ? 0.34 : 0.42);
+      const startX = width / 2 + p.seedX * width * 0.27;
+      const endX =
+        (currentTargetX / 100) * width + p.seedEndX * width * 0.06;
+      const floorY = height * 0.99;
       ctx.beginPath();
       const steps = 10;
       for (let i = 0; i <= steps; i += 1) {
         const t = tail + ((p.progress - tail) * i) / steps;
-        const point = pathPoint(p, t);
-        if (i === 0) ctx.moveTo(point.x, point.y);
-        else ctx.lineTo(point.x, point.y);
+        const sway = Math.sin(t * Math.PI * 3 + p.phase) * p.amplitude * t;
+        const x = startX + (endX - startX) * t + sway;
+        const y = ventY + (floorY - ventY) * t;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
       ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
       ctx.stroke();

@@ -46,7 +46,11 @@ export function BrandLogo() {
       }
       const progress = clamp01(overlap / logoHeight);
 
-      el.style.setProperty('--logo-dark-progress', progress.toFixed(4));
+      const next = progress.toFixed(3);
+      if (el.dataset.logoProgress !== next) {
+        el.dataset.logoProgress = next;
+        el.style.setProperty('--logo-dark-progress', next);
+      }
     };
 
     const scheduleUpdate = () => {

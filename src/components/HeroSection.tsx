@@ -109,7 +109,7 @@ export function HeroSection() {
   });
   const transparentFrontPortraitSrc = useTransparentCutout(
     PEDRO_FRONT_PORTRAIT_URL,
-    { enabled: !isDesktopLayout, maxDimension: 800 }
+    { enabled: !isDesktopLayout, maxDimension: 640 }
   );
 
   // Cycle automatically across icons when none are hovered. Paused while
@@ -275,29 +275,25 @@ export function HeroSection() {
       >
         <MarqueeTrack className="marquee-track">
           <MarqueeGroup>
-            {[
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-            ].map((brand, idx) => (
+            {[...HERO_MARQUEE_BRANDS, ...HERO_MARQUEE_BRANDS].map(
+              (brand, idx) => (
               <MarqueeBrandItem
                 key={`brand-a-${brand}-${idx}`}
                 title={brand}
               >
-                <BrandEmblem brand={brand} />
-              </MarqueeBrandItem>
-            ))}
+                  <BrandEmblem brand={brand} />
+                </MarqueeBrandItem>
+              )
+            )}
           </MarqueeGroup>
           <MarqueeGroup aria-hidden="true" className="marquee-clone">
-            {[
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-            ].map((brand, idx) => (
+            {[...HERO_MARQUEE_BRANDS, ...HERO_MARQUEE_BRANDS].map(
+              (brand, idx) => (
               <MarqueeBrandItem key={`brand-b-${brand}-${idx}`}>
-                <BrandEmblem brand={brand} />
-              </MarqueeBrandItem>
-            ))}
+                  <BrandEmblem brand={brand} />
+                </MarqueeBrandItem>
+              )
+            )}
           </MarqueeGroup>
         </MarqueeTrack>
       </HeroBrandMarqueeBar>

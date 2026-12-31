@@ -30,6 +30,11 @@ export const HeroNoiseOverlay = styled.div`
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 180px 180px;
+
+  /* feTurbulence tile repaints under every animated layer on phones. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    display: none;
+  }
 `;
 
 /**
@@ -60,20 +65,21 @@ export const MobileAcManStage = styled.div`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
     flex: 1 1 auto;
-    min-height: 110px;
-    max-height: 38dvh;
+    min-height: 150px;
+    max-height: 42dvh;
     margin-bottom: 8px;
     overflow: hidden;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    min-height: 84px;
-    max-height: 30dvh;
+    min-height: 120px;
+    max-height: 44dvh;
     margin-bottom: 6px;
   }
 
   @media (max-height: 520px) and (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    height: 150px;
+    min-height: 110px;
+    max-height: 34dvh;
     margin-bottom: 6px;
   }
 `;
@@ -92,19 +98,20 @@ export const MobileCutoutStage = styled.div`
     z-index: 2;
     pointer-events: none;
     width: 100%;
-    height: 68%;
+    height: 84%;
   }
 `;
 
 export const MobileCutoutImage = styled.img`
   height: 100%;
   width: auto;
-  max-width: 82%;
+  max-width: 88%;
   object-fit: contain;
   object-position: bottom center;
   display: block;
   user-select: none;
-  filter: drop-shadow(0 16px 26px rgba(9, 20, 32, 0.14));
+  /* No drop-shadow filter: it forces a full-image alpha pass every
+     composite on phones. */
 `;
 
 export const CutoutImage = styled.img`
@@ -159,12 +166,13 @@ export const HeroContainer = styled.div`
     justify-content: center;
     max-width: 680px;
     min-height: 0;
-    padding: 78px 20px 10px;
+    align-self: stretch;
+    padding: 72px 20px 8px;
     gap: 0;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 58px 12px 6px;
+    padding: 62px 12px 4px;
   }
 `;
 
@@ -183,6 +191,11 @@ export const RightColumn = styled.div`
   min-width: 0;
   width: 100%;
   max-width: 100%;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 `;
 
 export const FeaturePanel = styled.div`
@@ -191,6 +204,11 @@ export const FeaturePanel = styled.div`
   min-width: 0;
   display: flex;
   flex-direction: column;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 `;
 
 export const FeatureIconGrid = styled.div`
@@ -247,9 +265,9 @@ export const FeatureIconButton = styled.button<{ $active: boolean }>`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    gap: 5px;
-    min-height: 60px;
-    padding: 7px 6px;
+    gap: 4px;
+    min-height: 52px;
+    padding: 6px 4px;
     border-radius: ${({ theme }) => theme.radii.md};
     min-width: 0;
   }
@@ -271,12 +289,12 @@ export const IconBadge = styled.span<{ $active: boolean }>`
     color ${({ theme }) => theme.transitions.fast};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
 
     svg {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
     }
   }
 `;
@@ -290,8 +308,8 @@ export const FeatureTitle = styled.span`
   overflow-wrap: break-word;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.78125rem;
-    line-height: 1.2;
+    font-size: 0.75rem;
+    line-height: 1.15;
   }
 `;
 
@@ -323,10 +341,9 @@ export const FeatureDetailStrip = styled.div`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    margin-top: 8px;
-    padding-top: 7px;
-    flex-direction: column;
-    gap: 3px;
+    margin-top: 7px;
+    padding-top: 6px;
+    gap: 10px;
   }
 `;
 
@@ -347,7 +364,7 @@ export const FeatureDetailTitle = styled.h2`
   overflow-wrap: break-word;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
 `;
 
@@ -359,8 +376,12 @@ export const FeatureDetailSummary = styled.p`
   overflow-wrap: break-word;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.8125rem;
-    line-height: 1.4;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 `;
 
@@ -374,8 +395,7 @@ export const FeatureDetailMetric = styled.span`
   flex-shrink: 0;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.75rem;
-    white-space: normal;
+    display: none;
   }
 `;
 
@@ -397,7 +417,7 @@ export const HeroActionRow = styled.div`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    margin-top: 8px;
+    margin-top: 7px;
   }
 `;
 
@@ -441,8 +461,8 @@ export const PrimaryCtaButton = styled.button`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 11px 14px;
-    font-size: 0.90625rem;
+    padding: 10px 8px;
+    font-size: 0.875rem;
   }
 `;
 
@@ -485,8 +505,8 @@ export const WhatsAppCtaButton = styled.a`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 11px 14px;
-    font-size: 0.90625rem;
+    padding: 10px 8px;
+    font-size: 0.875rem;
   }
 `;
 
@@ -508,7 +528,7 @@ export const HeroHeading = styled.h1`
   max-width: 22ch;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 1.18rem;
+    font-size: 1.14rem;
     line-height: 1.1;
   }
 `;
@@ -528,10 +548,17 @@ export const HeroLead = styled.p`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.82rem;
-    line-height: 1.4;
-    margin-top: 6px;
-    margin-bottom: 8px;
+    font-size: 0.8rem;
+    line-height: 1.38;
+    margin-top: 5px;
+    margin-bottom: 7px;
+  }
+
+  @media (max-height: 700px) and (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 `;
 
@@ -576,8 +603,10 @@ export const HeroBrandMarqueeBar = styled.div<{ $paused?: boolean }>`
   `}
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    min-height: 46px;
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+    min-height: 40px;
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+    /* backdrop blur over a moving track is a per-frame GPU pass. */
+    backdrop-filter: none;
     -webkit-mask-image: linear-gradient(
       90deg,
       transparent 0%,

@@ -49,27 +49,42 @@ function drawDisplayTexture(
 }
 
 export function createAirConditionerModel(
-  maxAnisotropy: number
+  maxAnisotropy: number,
+  lowPower = false
 ): AirConditionerRig {
   const disposables: Array<{ dispose: () => void }> = [];
   const root = new THREE.Group();
 
   // Materials with varied roughness & metalness across adjacent parts
-  const bodyMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xf7fafd,
-    roughness: 0.28,
-    metalness: 0.04,
-    clearcoat: 0.48,
-    clearcoatRoughness: 0.16,
-  });
+  // Clearcoat physical materials run a second specular lobe per fragment;
+  // on phones standard materials look the same at this size for far less.
+  const bodyMaterial = lowPower
+    ? new THREE.MeshStandardMaterial({
+        color: 0xf7fafd,
+        roughness: 0.28,
+        metalness: 0.04,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0xf7fafd,
+        roughness: 0.28,
+        metalness: 0.04,
+        clearcoat: 0.48,
+        clearcoatRoughness: 0.16,
+      });
 
-  const fasciaMaterial = new THREE.MeshPhysicalMaterial({
-    color: 0xffffff,
-    roughness: 0.18,
-    metalness: 0.06,
-    clearcoat: 0.68,
-    clearcoatRoughness: 0.12,
-  });
+  const fasciaMaterial = lowPower
+    ? new THREE.MeshStandardMaterial({
+        color: 0xffffff,
+        roughness: 0.18,
+        metalness: 0.06,
+      })
+    : new THREE.MeshPhysicalMaterial({
+        color: 0xffffff,
+        roughness: 0.18,
+        metalness: 0.06,
+        clearcoat: 0.68,
+        clearcoatRoughness: 0.12,
+      });
 
   const brushedMetalMaterial = new THREE.MeshStandardMaterial({
     color: 0xb8c7d9,

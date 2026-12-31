@@ -89,6 +89,7 @@ export function BrandEmblem({
       $compact={compact}
       src={`/companies/${slug}.svg`}
       alt={brand}
+      decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setImgFailed(true)}
     />
