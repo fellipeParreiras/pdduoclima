@@ -3,6 +3,7 @@ import styled from 'styled-components';
 export const QuoteWrapper = styled.section`
   position: relative;
   height: 100vh;
+  height: 100svh;
   height: 100dvh;
   padding: 108px 24px 18px;
   overflow: hidden;
@@ -17,7 +18,7 @@ export const QuoteWrapper = styled.section`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 68px 10px 12px;
+    padding: 60px 10px 10px;
   }
 `;
 
@@ -159,7 +160,7 @@ export const StepNumber = styled.span<{ $active: boolean }>`
 export const QuoteFormCard = styled.div`
   background-color: rgba(12, 26, 40, 0.88);
   border: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
-  border-radius: ${({ theme }) => theme.radii.xl};
+  border-radius: ${({ theme }) => theme.radii.md};
   padding: 20px 24px;
   box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.55);
   display: flex;

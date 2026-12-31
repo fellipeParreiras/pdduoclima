@@ -64,6 +64,12 @@ const Lead = styled.p`
     color: ${({ theme }) => theme.colors.accent};
     white-space: nowrap;
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    margin-top: 8px;
+  }
 `;
 
 const ServiceGrid = styled.div`
@@ -77,7 +83,9 @@ const ServiceGrid = styled.div`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
   }
 `;
 
@@ -86,6 +94,10 @@ const ServiceCard = styled.article`
   border: 1px solid ${({ theme }) => theme.colors.borderHairline};
   border-radius: ${({ theme }) => theme.radii.lg};
   padding: 20px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 12px;
+  }
 `;
 
 const ServiceTitle = styled.h3`
@@ -120,6 +132,12 @@ const AreaBox = styled.div`
   color: ${({ theme }) => theme.colors.inkInverse};
   border-radius: ${({ theme }) => theme.radii.xl};
   padding: 24px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    margin-top: 14px;
+    padding: 14px;
+    gap: 10px;
+  }
 `;
 
 const AreaText = styled.p`
@@ -169,6 +187,19 @@ const QuoteCta = styled.button`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.accentCyan};
+  }
+`;
+
+const ServicesSection = styled(Section)`
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 58px 14px 20px;
+    align-items: flex-start;
   }
 `;
 
@@ -305,16 +336,16 @@ export const FAQ_ITEMS: Array<{ question: string; answer: string }> = [
       'Atendemos as principais marcas do mercado, como LG, Samsung, Midea, Daikin, Gree, Elgin, Fujitsu, Philco e TCL, em aparelhos split e inverter.',
   },
   {
-    question: 'A instalação tem garantia?',
+    question: 'Como é feita a instalação?',
     answer:
-      'Sim. A instalação conta com garantia de 12 meses, com teste de vácuo, estanqueidade e elétrica dedicada na montagem do aparelho.',
+      'A montagem do aparelho inclui teste de vácuo, estanqueidade e elétrica dedicada.',
   },
 ];
 
 export function LocalContent() {
   return (
     <>
-      <Section id="servicos" aria-label="Serviços e área de atendimento">
+      <ServicesSection id="servicos" aria-label="Serviços e área de atendimento">
         <Container>
           <Kicker>Área de atendimento · Belo Horizonte e Contagem</Kicker>
           <Heading>
@@ -365,7 +396,7 @@ export function LocalContent() {
             </CtaRow>
           </AreaBox>
         </Container>
-      </Section>
+      </ServicesSection>
 
       <FaqSection id="faq" aria-label="Perguntas frequentes">
         <Container>

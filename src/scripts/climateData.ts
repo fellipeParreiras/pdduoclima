@@ -35,7 +35,7 @@ export const CLIMATE_FEATURES: ClimateFeature[] = [
     title: 'Instalação',
     summary:
       'Montagem precisa de aparelhos split e inverter com teste de vácuo, estanqueidade e elétrica dedicada.',
-    metric: 'Garantia de 12 meses',
+    metric: 'Teste de vácuo e estanqueidade',
     iconName: 'wrench',
     bladeYawRad: -0.52,
     bladePitchRad: 0.62,

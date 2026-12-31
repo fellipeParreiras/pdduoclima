@@ -2,7 +2,10 @@ import styled, { keyframes } from 'styled-components';
 
 export const HeroWrapper = styled.section`
   position: relative;
+  /* Exactly one viewport tall when content fits (marquee pinned to the
+     bottom by flex); grows instead of clipping on very short screens. */
   min-height: 100vh;
+  min-height: 100svh;
   min-height: 100dvh;
   width: 100%;
   max-width: 100%;
@@ -56,14 +59,17 @@ export const MobileAcManStage = styled.div`
   min-width: 0;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    height: clamp(210px, 36dvh, 360px);
-    margin-bottom: 12px;
+    flex: 1 1 auto;
+    min-height: 110px;
+    max-height: 38dvh;
+    margin-bottom: 8px;
     overflow: hidden;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    height: clamp(165px, 29dvh, 270px);
-    margin-bottom: 8px;
+    min-height: 84px;
+    max-height: 30dvh;
+    margin-bottom: 6px;
   }
 
   @media (max-height: 520px) and (max-width: ${({ theme }) => theme.breakpoints.lg}) {
@@ -152,12 +158,13 @@ export const HeroContainer = styled.div`
     align-items: stretch;
     justify-content: center;
     max-width: 680px;
-    padding: 102px 20px 12px;
+    min-height: 0;
+    padding: 78px 20px 10px;
     gap: 0;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 66px 12px 8px;
+    padding: 58px 12px 6px;
   }
 `;
 
@@ -201,8 +208,8 @@ export const FeatureIconGrid = styled.div`
   }
 
   @media (max-width: 480px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
 `;
 
@@ -381,11 +388,12 @@ export const HeroActionRow = styled.div`
   gap: 12px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    margin-top: 12px;
+    margin-top: 10px;
     width: 100%;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: nowrap;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
@@ -425,9 +433,9 @@ export const PrimaryCtaButton = styled.button`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    width: 100%;
-    max-width: 100%;
-    padding: 12px 16px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 10px;
     white-space: normal;
     text-align: center;
   }
@@ -469,9 +477,9 @@ export const WhatsAppCtaButton = styled.a`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    width: 100%;
-    max-width: 100%;
-    padding: 12px 16px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 10px;
     white-space: normal;
     text-align: center;
   }
@@ -500,7 +508,8 @@ export const HeroHeading = styled.h1`
   max-width: 22ch;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 1.3rem;
+    font-size: 1.18rem;
+    line-height: 1.1;
   }
 `;
 
@@ -519,8 +528,10 @@ export const HeroLead = styled.p`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.875rem;
-    margin-bottom: 10px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    margin-top: 6px;
+    margin-bottom: 8px;
   }
 `;
 
