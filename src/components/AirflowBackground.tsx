@@ -152,7 +152,13 @@ export function AirflowBackground({ mode: _mode = 'quote' }: { mode?: 'hero' | '
       const rect = parent?.getBoundingClientRect();
       width = Math.max(1, Math.floor(rect?.width ?? window.innerWidth));
       height = Math.max(1, Math.floor(rect?.height ?? window.innerHeight));
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // DPR 1 on phones: at DPR 3.5 this canvas alone is a ~1440px-wide
+      // fill + thousands of strokes per frame. Trails are 1.1px lines at
+      // low alpha, so the lower backing store is visually identical.
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        width <= 640 ? 1 : 2
+      );
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -191,7 +197,41 @@ export function AirflowBackground({ mode: _mode = 'quote' }: { mode?: 'hero' | '
       };
     }
 
-    const animate = (time: number) => {
+    // Invisible guards (owner asked for the original look): the field
+    // only animates while on screen in a visible tab, and phones draw
+    // at ~30fps with two physics substeps per drawn frame, so particle
+    // speed, trail length and density are unchanged — only the number
+    // of painted frames drops. Segment strokes are batched into
+    // quantized alpha/shade buckets: same trails, ~100 stroke calls
+    // instead of up to ~10k individual ones per frame on a phone
+    // (320 particles x up to 52 trail segments), which measured as
+    // ~120ms long tasks repeating every ~150ms in the quote section.
+    let running = false;
+    let intersecting = true;
+    let lastDrawTime = 0;
+
+    const stepParticle = (i: number, time: number) => {
+      const p = particles[i];
+      const vel = sampleVelocity(p.x, p.y, time);
+
+      p.x += vel.u * 0.55 * p.speedScale;
+      p.y += vel.v * 0.55 * p.speedScale;
+      p.age += 1;
+
+      p.trail.push({ x: p.x, y: p.y });
+      if (p.trail.length > p.maxTrail) {
+        p.trail.shift();
+      }
+
+      const outOfBounds =
+        p.x < -20 || p.x > width + 20 || p.y < -20 || p.y > height + 20;
+
+      if (outOfBounds || p.age >= p.maxAge) {
+        particles[i] = spawnParticle();
+      }
+    };
+
+    const drawFrame = (time: number) => {
       // Clear fully each frame so trails cleanly disappear with zero ghosting
       ctx.fillStyle = '#0d1015';
       ctx.fillRect(0, 0, width, height);
@@ -199,27 +239,12 @@ export function AirflowBackground({ mode: _mode = 'quote' }: { mode?: 'hero' | '
       ctx.lineCap = 'round';
       ctx.lineWidth = 1.1;
 
+      // Bucket key: shade in 12 steps x alpha in 24 steps.
+      const buckets = new Map<number, { shade: number; alpha: number; path: Path2D }>();
+
       for (let i = 0; i < particles.length; i += 1) {
         const p = particles[i];
         const vel = sampleVelocity(p.x, p.y, time);
-
-        p.x += vel.u * 0.55 * p.speedScale;
-        p.y += vel.v * 0.55 * p.speedScale;
-        p.age += 1;
-
-        p.trail.push({ x: p.x, y: p.y });
-        if (p.trail.length > p.maxTrail) {
-          p.trail.shift();
-        }
-
-        const outOfBounds =
-          p.x < -20 || p.x > width + 20 || p.y < -20 || p.y > height + 20;
-
-        if (outOfBounds || p.age >= p.maxAge) {
-          particles[i] = spawnParticle();
-          continue;
-        }
-
         const speed = Math.hypot(vel.u, vel.v);
         const lifeRatio = p.age / p.maxAge;
         const baseAlpha =
@@ -228,29 +253,84 @@ export function AirflowBackground({ mode: _mode = 'quote' }: { mode?: 'hero' | '
         const len = p.trail.length;
         if (len < 2) continue;
 
+        const shadeStep = Math.round((p.shade - 135) / 8);
         for (let t = 1; t < len; t += 1) {
-          const prev = p.trail[t - 1];
-          const curr = p.trail[t];
           const segRatio = t / (len - 1);
           const segAlpha = baseAlpha * segRatio * segRatio;
-
           if (segAlpha < 0.008) continue;
 
-          ctx.beginPath();
-          ctx.moveTo(prev.x, prev.y);
-          ctx.lineTo(curr.x, curr.y);
-          ctx.strokeStyle = `rgba(${p.shade}, ${p.shade}, ${p.shade}, ${segAlpha.toFixed(3)})`;
-          ctx.stroke();
+          const alphaStep = Math.min(23, Math.round(segAlpha * 72));
+          const key = shadeStep * 24 + alphaStep;
+          let bucket = buckets.get(key);
+          if (!bucket) {
+            bucket = {
+              shade: 135 + shadeStep * 8,
+              alpha: alphaStep / 72,
+              path: new Path2D(),
+            };
+            buckets.set(key, bucket);
+          }
+          bucket.path.moveTo(p.trail[t - 1].x, p.trail[t - 1].y);
+          bucket.path.lineTo(p.trail[t].x, p.trail[t].y);
         }
       }
 
-      rafId = window.requestAnimationFrame(animate);
+      for (const bucket of buckets.values()) {
+        ctx.strokeStyle = `rgba(${bucket.shade}, ${bucket.shade}, ${bucket.shade}, ${bucket.alpha.toFixed(3)})`;
+        ctx.stroke(bucket.path);
+      }
     };
 
-    rafId = window.requestAnimationFrame(animate);
+    const animate = (time: number) => {
+      if (!running) return;
+      rafId = window.requestAnimationFrame(animate);
+
+      const isPhone = width <= 640;
+      const frameInterval = isPhone ? 1000 / 30 : 0;
+      if (time - lastDrawTime < frameInterval) return;
+      lastDrawTime = time;
+
+      const substeps = isPhone ? 2 : 1;
+      for (let s = 0; s < substeps; s += 1) {
+        for (let i = 0; i < particles.length; i += 1) {
+          stepParticle(i, time);
+        }
+      }
+      drawFrame(time);
+    };
+
+    const shouldRun = () => intersecting && !document.hidden;
+
+    const syncRunning = () => {
+      if (shouldRun() && !running) {
+        running = true;
+        lastDrawTime = 0;
+        rafId = window.requestAnimationFrame(animate);
+      } else if (!shouldRun() && running) {
+        running = false;
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined' && canvas.parentElement) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          intersecting = entries.some((entry) => entry.isIntersecting);
+          syncRunning();
+        },
+        { threshold: 0 }
+      );
+      observer.observe(canvas.parentElement);
+    }
+    document.addEventListener('visibilitychange', syncRunning);
+    syncRunning();
 
     return () => {
+      running = false;
       window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', syncRunning);
       window.removeEventListener('resize', resize);
     };
   }, []);

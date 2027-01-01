@@ -40,5 +40,12 @@ export const WhatsAppAnchor = styled.a`
     bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     width: 54px;
     height: 54px;
+    /* Fixed element over scrolling content: promote to its own layer
+       and shrink the shadow blur so scroll compositing stays cheap
+       at phone DPRs. */
+    will-change: transform;
+    box-shadow:
+      0 8px 16px -6px rgba(18, 140, 126, 0.5),
+      0 2px 6px -2px rgba(9, 20, 32, 0.2);
   }
 `;

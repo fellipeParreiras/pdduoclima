@@ -19,6 +19,14 @@ export const HeroWrapper = styled.section`
     radial-gradient(circle at 76% 24%, rgba(56, 189, 248, 0.12), transparent 46%),
     radial-gradient(circle at 18% 78%, rgba(14, 165, 233, 0.07), transparent 42%),
     linear-gradient(180deg, #f7fbff 0%, #eef4f9 100%);
+
+  /* Phones (DPR up to 3.5): one radial layer less to repaint under the
+     animated canvases; at 7% alpha the dropped layer is invisible. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    background:
+      radial-gradient(circle at 76% 24%, rgba(56, 189, 248, 0.12), transparent 46%),
+      linear-gradient(180deg, #f7fbff 0%, #eef4f9 100%);
+  }
 `;
 
 export const HeroNoiseOverlay = styled.div`
@@ -271,6 +279,12 @@ export const FeatureIconButton = styled.button<{ $active: boolean }>`
     padding: 6px 4px;
     border-radius: ${({ theme }) => theme.radii.md};
     min-width: 0;
+    /* Smaller shadow blur: large soft shadows repaint at DPR 3.5
+       whenever anything above/below them animates. */
+    box-shadow: ${({ $active }) =>
+      $active
+        ? '0 6px 12px -8px rgba(2, 132, 199, 0.32)'
+        : '0 2px 6px -4px rgba(13, 27, 42, 0.08)'};
   }
 `;
 
@@ -464,6 +478,7 @@ export const PrimaryCtaButton = styled.button`
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
     padding: 10px 8px;
     font-size: 0.875rem;
+    box-shadow: 0 6px 14px -8px rgba(2, 132, 199, 0.5);
   }
 `;
 
@@ -508,6 +523,7 @@ export const WhatsAppCtaButton = styled.a`
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
     padding: 10px 8px;
     font-size: 0.875rem;
+    box-shadow: 0 6px 14px -8px rgba(31, 170, 85, 0.48);
   }
 `;
 
@@ -606,22 +622,13 @@ export const HeroBrandMarqueeBar = styled.div<{ $paused?: boolean }>`
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
     min-height: 40px;
     padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
-    /* backdrop blur over a moving track is a per-frame GPU pass. */
+    /* backdrop blur over a moving track is a per-frame GPU pass, and
+       the edge mask forces an offscreen pass over the whole bar every
+       frame the track moves. Both off on phones; logos simply clip
+       at the screen edge instead of fading. */
     backdrop-filter: none;
-    -webkit-mask-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      #000 4%,
-      #000 96%,
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      #000 4%,
-      #000 96%,
-      transparent 100%
-    );
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 `;
 
