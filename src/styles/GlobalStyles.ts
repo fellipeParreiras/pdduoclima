@@ -8,10 +8,20 @@ export const GlobalStyles = createGlobalStyle`
   }
 
   html {
-    scroll-padding-top: ${({ theme }) => theme.spacing.headerHeight};
+    /* Native snap between hero and quote only (snap points below);
+       proximity + no snap points under the quote section keeps
+       services/FAQ/footer fully native. No scroll-padding-top: it
+       offset every snap landing by the header height (undershoot). */
+    scroll-snap-type: y proximity;
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  #hero,
+  #orcamento {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
   }
 
   body {

@@ -89,6 +89,8 @@ import {
   MobileProgressLabel,
   MobileProgressTrack,
   MobileProgressWrap,
+  MobileQuestionBlock,
+  MobileQuestionInner,
 } from './QuoteSection.styles';
 
 const STORAGE_KEY = 'pdduoclima_quote_draft_v1';
@@ -1776,14 +1778,16 @@ export function QuoteSection() {
           ) : (
             <>
               {isMobile ? (
-                <>
-                  {blocoMobileAtual?.id === 'resumo-local' && (
-                    <QuestionTitle>
-                      Confira os dados antes de solicitar seu orçamento
-                    </QuestionTitle>
-                  )}
-                  {blocoMobileAtual && renderBloco(blocoMobileAtual.id)}
-                </>
+                <MobileQuestionBlock data-allow-native-scroll>
+                  <MobileQuestionInner>
+                    {blocoMobileAtual?.id === 'resumo-local' && (
+                      <QuestionTitle>
+                        Confira os dados antes de solicitar seu orçamento
+                      </QuestionTitle>
+                    )}
+                    {blocoMobileAtual && renderBloco(blocoMobileAtual.id)}
+                  </MobileQuestionInner>
+                </MobileQuestionBlock>
               ) : (
                 FLUXO_DESKTOP[currentStep].montar()
               )}

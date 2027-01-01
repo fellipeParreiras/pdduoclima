@@ -18,12 +18,11 @@ export const QuoteWrapper = styled.section`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    /* Slightly under one viewport on phones (owner request): the peek
-       of the next section signals the page continues and the section
-       traps normal page scroll less. Card keeps internal scrolling. */
-    height: 92vh;
-    height: 92svh;
-    height: 92dvh;
+    /* Exactly one viewport tall on phones too (owner request);
+       svh/dvh track the URL bar so the snap landing stays exact. */
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
     padding: 60px 10px 10px;
   }
 `;
@@ -40,6 +39,15 @@ export const QuoteContainer = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    /* Fill the section so the card can stretch and the question
+       block centers in the leftover space; intro + progress stay
+       pinned at the top. */
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
 `;
 
 export const SectionIntro = styled.div`
@@ -183,7 +191,32 @@ export const QuoteFormCard = styled.div`
     padding: 14px 12px;
     gap: 12px;
     border-radius: ${({ theme }) => theme.radii.lg};
+    flex: 1;
+    min-height: 0;
   }
+`;
+
+/* Mobile wizard: only the question block centers vertically in the
+   space between the progress bar (top) and the nav buttons (bottom).
+   Tall blocks scroll inside instead of clipping: the inner wrapper's
+   auto margins center short content and collapse when it overflows. */
+export const MobileQuestionBlock = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+`;
+
+export const MobileQuestionInner = styled.div`
+  margin-top: auto;
+  margin-bottom: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 `;
 
 export const StepSectionBlock = styled.div`
