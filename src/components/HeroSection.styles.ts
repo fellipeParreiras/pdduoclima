@@ -640,6 +640,12 @@ export const MarqueeTrack = styled.div`
   will-change: transform;
   animation: ${heroBrandMarquee} 42s linear infinite;
 
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    /* Slower on phones: fewer distinct composite positions per second,
+       same promoted translate3d layer, no mask/backdrop (see bar). */
+    animation-duration: 64s;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     animation: none;
     width: 100%;

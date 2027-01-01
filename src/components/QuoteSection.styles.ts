@@ -18,6 +18,12 @@ export const QuoteWrapper = styled.section`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    /* Slightly under one viewport on phones (owner request): the peek
+       of the next section signals the page continues and the section
+       traps normal page scroll less. Card keeps internal scrolling. */
+    height: 92vh;
+    height: 92svh;
+    height: 92dvh;
     padding: 60px 10px 10px;
   }
 `;

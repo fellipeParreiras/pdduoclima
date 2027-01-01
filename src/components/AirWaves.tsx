@@ -96,7 +96,7 @@ export function AirWaves({ targetPercentX, active }: AirWavesProps) {
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const target = width <= 1024 ? 20 : 34;
+      const target = width <= 640 ? 14 : width <= 1024 ? 20 : 34;
       if (particles.length > target) {
         particles.length = target;
       } else {
@@ -146,12 +146,13 @@ export function AirWaves({ targetPercentX, active }: AirWavesProps) {
       drawFrame();
     };
 
-    const FRAME_INTERVAL_MS = 1000 / 30;
     const animate = (time: number) => {
       if (!running) return;
       rafId = window.requestAnimationFrame(animate);
       const elapsed = time - lastFrameTime;
-      if (elapsed < FRAME_INTERVAL_MS) return;
+      // Phones: 15fps (measured hero budget, see AirConditioner3D).
+      const frameIntervalMs = width <= 640 ? 1000 / 15 : 1000 / 30;
+      if (elapsed < frameIntervalMs) return;
       const delta = Math.min(elapsed / 1000, 0.1);
       lastFrameTime = time;
 

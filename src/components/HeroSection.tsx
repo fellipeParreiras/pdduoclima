@@ -120,9 +120,15 @@ export function HeroSection() {
       return undefined;
     }
 
+    // Slower cycle on phones: each switch re-renders the hero and eases
+    // the AirWaves landing point; 4s keeps it lively for less work.
+    const intervalMs =
+      typeof window !== 'undefined' && window.innerWidth <= 640
+        ? 4000
+        : 2500;
     const timer = window.setInterval(() => {
       setCycleIndex((prev) => (prev + 1) % CLIMATE_FEATURES.length);
-    }, 2500);
+    }, intervalMs);
 
     return () => window.clearInterval(timer);
   }, [hoveredId, heroVisible, prefersReducedMotion]);

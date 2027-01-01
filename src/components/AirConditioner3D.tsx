@@ -275,12 +275,15 @@ export function AirConditioner3D({
     const tick = () => {
       if (disposed || !loopActive) return;
 
-      // Cap at ~30fps on smaller screens; delta-based animation keeps the
-      // same speed, the GPU just gets fewer, cheaper frames. The motion
-      // (slow float, fan, flap damp) reads identical at 30fps.
+      // Cap fps on smaller screens; delta-based animation keeps the same
+      // speed, the GPU just gets fewer, cheaper frames. Measured on the
+      // owner's phone (DPR 3.5): animated hero 21fps/47ms frames vs
+      // frozen 61fps/16.4ms — continuous compositing is the budget.
+      // Phones (<=640px) get 15fps: slow float/fan/flap still reads fine.
       if (!isSoftwareGl && window.innerWidth <= 1024) {
+        const fpsCap = window.innerWidth <= 640 ? 15 : 30;
         const now = performance.now();
-        if (now - lastFrameTime < 1000 / 30) {
+        if (now - lastFrameTime < 1000 / fpsCap) {
           frameId = requestAnimationFrame(tick);
           return;
         }
