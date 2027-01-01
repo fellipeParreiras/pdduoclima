@@ -198,14 +198,18 @@ export function AirflowBackground({ mode: _mode = 'quote' }: { mode?: 'hero' | '
     }
 
     // Invisible guards (owner asked for the original look): the field
-    // only animates while on screen in a visible tab, and phones draw
-    // at ~30fps with two physics substeps per drawn frame, so particle
-    // speed, trail length and density are unchanged — only the number
-    // of painted frames drops. Segment strokes are batched into
-    // quantized alpha/shade buckets: same trails, ~100 stroke calls
-    // instead of up to ~10k individual ones per frame on a phone
-    // (320 particles x up to 52 trail segments), which measured as
-    // ~120ms long tasks repeating every ~150ms in the quote section.
+    // only animates while on screen in a visible tab. Segment strokes
+    // are batched into quantized alpha/shade buckets: same trails,
+    // ~100 stroke calls instead of up to ~10k individual ones per
+    // frame on a phone (320 particles x up to 52 trail segments),
+    // which measured as ~120ms long tasks repeating every ~150ms in
+    // the quote section. With frames that cheap, phones now draw at
+    // the display's 60Hz with one physics step per frame (the original
+    // desktop cadence): trail points land every frame instead of
+    // every other one, so motion reads smooth, while speed, trail
+    // length and density are unchanged. A 45fps cap was rejected —
+    // on a 60Hz panel it produces an uneven 16/33ms frame pattern
+    // that looks choppier than a steady 30.
     let running = false;
     let intersecting = true;
     let lastDrawTime = 0;
@@ -286,15 +290,12 @@ export function AirflowBackground({ mode: _mode = 'quote' }: { mode?: 'hero' | '
       rafId = window.requestAnimationFrame(animate);
 
       const isPhone = width <= 640;
-      const frameInterval = isPhone ? 1000 / 30 : 0;
+      const frameInterval = isPhone ? 1000 / 60 : 0;
       if (time - lastDrawTime < frameInterval) return;
       lastDrawTime = time;
 
-      const substeps = isPhone ? 2 : 1;
-      for (let s = 0; s < substeps; s += 1) {
-        for (let i = 0; i < particles.length; i += 1) {
-          stepParticle(i, time);
-        }
+      for (let i = 0; i < particles.length; i += 1) {
+        stepParticle(i, time);
       }
       drawFrame(time);
     };

@@ -160,6 +160,14 @@ export function useSingleScrollNavigation(sectionIds: SectionId[]): void {
   useEffect(() => {
     if (sectionIds.length < 2) return undefined;
 
+    // Snap/hijack only between hero and quote (first two sections).
+    // From the quote section downward — services, FAQ, footer — scroll
+    // is fully native: no preventDefault, no animated jump, and the
+    // quote section never traps the user scrolling past it downward.
+    // Scrolling up from below is native too, until the quote section
+    // is current again, where up-snap back to hero re-engages.
+    const SNAP_LAST_INDEX = 1;
+
     const triggerDirectionalStep = (
       direction: ScrollDirection,
       preventDefault?: () => void
@@ -181,7 +189,7 @@ export function useSingleScrollNavigation(sectionIds: SectionId[]): void {
             : getCurrentSectionIndex(sectionIds);
           const oppositeIdx =
             direction === 'down'
-              ? Math.min(sectionIds.length - 1, currentTargetIdx + 1)
+              ? Math.min(SNAP_LAST_INDEX, currentTargetIdx + 1)
               : Math.max(0, currentTargetIdx - 1);
 
           if (oppositeIdx !== currentTargetIdx) {
@@ -196,13 +204,17 @@ export function useSingleScrollNavigation(sectionIds: SectionId[]): void {
       const currentIdx = getCurrentSectionIndex(sectionIds);
       const currentId = sectionIds[currentIdx];
 
+      // Below the quote section, or leaving it downward: native scroll.
+      if (currentIdx > SNAP_LAST_INDEX) return;
+      if (direction === 'down' && currentIdx >= SNAP_LAST_INDEX) return;
+
       if (!shouldSnapInDirection(currentId, direction)) {
         return;
       }
 
       const nextIdx =
         direction === 'down'
-          ? Math.min(sectionIds.length - 1, currentIdx + 1)
+          ? Math.min(SNAP_LAST_INDEX, currentIdx + 1)
           : Math.max(0, currentIdx - 1);
 
       if (nextIdx === currentIdx) return;
