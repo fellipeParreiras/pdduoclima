@@ -167,8 +167,9 @@ export function HeroSection() {
             </HeroHeading>
             <HeroLead>
               Instalação, reparo, manutenção preventiva e higienização de
-              ar-condicionado split e inverter em Belo Horizonte e
-              Contagem. Peça um orçamento pelo WhatsApp{' '}
+              ar-condicionado split e inverter em Belo Horizonte,
+              Contagem e região metropolitana. Peça um orçamento pelo
+              WhatsApp{' '}
               <a href={CONTACT_PHONE_TEL_URL}>{CONTACT_PHONE_DISPLAY}</a>.
             </HeroLead>
 

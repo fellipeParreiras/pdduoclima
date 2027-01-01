@@ -318,7 +318,7 @@ export const FAQ_ITEMS: Array<{ question: string; answer: string }> = [
   {
     question: 'Quais cidades a PD DuoClima atende?',
     answer:
-      'Atendemos Belo Horizonte (BH) e Contagem, em Minas Gerais, com instalação, manutenção, reparo e higienização de ar-condicionado. Informe seu CEP no orçamento online para confirmarmos o atendimento no seu endereço.',
+      'Atendemos Belo Horizonte (BH), Contagem e a região metropolitana, em Minas Gerais, com instalação, manutenção, reparo e higienização de ar-condicionado. Informe seu CEP no orçamento online para confirmarmos o atendimento no seu endereço.',
   },
   {
     question: 'Quais serviços de ar-condicionado vocês fazem?',
@@ -347,15 +347,16 @@ export function LocalContent() {
     <>
       <ServicesSection id="servicos" aria-label="Serviços e área de atendimento">
         <Container>
-          <Kicker>Área de atendimento · Belo Horizonte e Contagem</Kicker>
+          <Kicker>Área de atendimento · Belo Horizonte, Contagem e região metropolitana</Kicker>
           <Heading>
             Instalação e manutenção de ar-condicionado em BH e Contagem
           </Heading>
           <Lead>
             Procurando um instalador de ar-condicionado em BH ou
             manutenção de ar-condicionado em Contagem? A {COMPANY_NAME}{' '}
-            faz todos os serviços nas duas cidades: atende residências e
-            empresas em Belo Horizonte e em Contagem com instalação,
+            faz todos os serviços nas duas cidades e na região
+            metropolitana: atende residências e empresas em Belo
+            Horizonte, Contagem e região metropolitana com instalação,
             reparo, manutenção preventiva e higienização de aparelhos split
             e inverter. O orçamento pode ser pedido online, em poucos
             passos, ou direto pelo WhatsApp{' '}
@@ -376,8 +377,10 @@ export function LocalContent() {
 
           <AreaBox>
             <AreaText>
-              Atendimento em <strong>Belo Horizonte</strong> e{' '}
-              <strong>Contagem — MG</strong>. Conte o que seu aparelho
+              Atendimento em <strong>Belo Horizonte</strong>,{' '}
+              <strong>Contagem</strong> e{' '}
+              <strong>região metropolitana — MG</strong>. Conte o que seu
+              aparelho
               precisa e receba a proposta da equipe técnica pelo WhatsApp.
             </AreaText>
             <CtaRow>
@@ -425,7 +428,8 @@ export function SiteFooter() {
           <FooterBrand>{COMPANY_NAME}</FooterBrand>
           <FooterText>
             Instalação, manutenção, reparo e higienização de
-            ar-condicionado split e inverter em Belo Horizonte e Contagem.
+            ar-condicionado split e inverter em Belo Horizonte, Contagem
+            e região metropolitana.
           </FooterText>
         </div>
 
@@ -452,7 +456,7 @@ export function SiteFooter() {
                 Pedir orçamento no WhatsApp
               </a>
             </li>
-            <li>Atendimento em Belo Horizonte e Contagem — MG</li>
+            <li>Atendimento em Belo Horizonte, Contagem e região metropolitana — MG</li>
           </FooterList>
         </div>
       </FooterGrid>

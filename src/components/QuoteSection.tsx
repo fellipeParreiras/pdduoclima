@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useMemo,
   useRef,
@@ -420,7 +421,11 @@ export function QuoteSection() {
     );
   const BlocoMarcaModelo = (): ReactNode => (
     <FieldLabel>
-      <span>Qual é a marca e o modelo? (opcional)</span>
+      {isMobile ? (
+        <QuestionTitle>Qual é a marca e o modelo? (opcional)</QuestionTitle>
+      ) : (
+        <span>Qual é a marca e o modelo? (opcional)</span>
+      )}
       <AutocompleteWrapper>
         <DarkInput
           ref={brandInputRef}
@@ -559,7 +564,13 @@ export function QuoteSection() {
   );
   const BlocoQuantidade = (): ReactNode => (
     <FieldLabel>
-      <span>Quantos aparelhos precisam de atendimento?</span>
+      {isMobile ? (
+        <QuestionTitle>
+          Quantos aparelhos precisam de atendimento?
+        </QuestionTitle>
+      ) : (
+        <span>Quantos aparelhos precisam de atendimento?</span>
+      )}
       <DarkInput
         type="number"
         min={1}
@@ -958,9 +969,15 @@ export function QuoteSection() {
   );
   const BlocoEnvioTransporte = (): ReactNode => (
       <StepSectionBlock>
-        <QuestionHint>
-          O equipamento pode ser transportado até a empresa?
-        </QuestionHint>
+        {isMobile ? (
+          <QuestionTitle>
+            O equipamento pode ser transportado até a empresa?
+          </QuestionTitle>
+        ) : (
+          <QuestionHint>
+            O equipamento pode ser transportado até a empresa?
+          </QuestionHint>
+        )}
         <ChoiceRow>
           {[
             { id: 'sim', label: 'Sim, posso levar/enviar' },
@@ -1444,8 +1461,11 @@ export function QuoteSection() {
   const renderBloco = (id: string): ReactNode => {
     const bloco = blocoPorId(id);
     if (!bloco || (bloco.visivel && !bloco.visivel())) return null;
-    const Componente = bloco.componente;
-    return <Componente key={id} />;
+    // Call the block as a plain function, not as a component: block
+    // functions are recreated every render, so <Componente /> would get a
+    // new type each time and React would remount the subtree, dropping
+    // input focus after every keystroke.
+    return <Fragment key={id}>{bloco.componente()}</Fragment>;
   };
 
   // Desktop flow: the original 5 steps, same grouping, wrappers and order.
