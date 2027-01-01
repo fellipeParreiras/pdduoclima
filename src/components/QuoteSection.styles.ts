@@ -847,3 +847,32 @@ export const WhatsappToggleRow = styled.label`
   }
 `;
 
+
+/* Mobile wizard progress (replaces the 1-5 stepper at <=640px) */
+export const MobileProgressWrap = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+`;
+
+export const MobileProgressLabel = styled.span`
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.inkInverse};
+`;
+
+export const MobileProgressTrack = styled.div`
+  height: 6px;
+  border-radius: 999px;
+  background-color: rgba(244, 248, 252, 0.14);
+  overflow: hidden;
+`;
+
+export const MobileProgressFill = styled.div<{ $percent: number }>`
+  height: 100%;
+  width: ${({ $percent }) => `${$percent}%`};
+  border-radius: 999px;
+  background-color: ${({ theme }) => theme.colors.accentCyan};
+  transition: width ${({ theme }) => theme.transitions.smooth};
+`;
