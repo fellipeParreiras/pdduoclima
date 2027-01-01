@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 export interface AirConditionerRig {
   root: THREE.Group;
   outerFlapPivot: THREE.Group;
   vanePivots: THREE.Group[];
   fanDrum: THREE.Mesh;
-  displayMaterial: THREE.MeshStandardMaterial;
+  displayMaterial: THREE.MeshBasicMaterial;
   displayCanvas: HTMLCanvasElement;
   displayTexture: THREE.CanvasTexture;
   updateDisplay: (tempText: string, active: boolean) => void;
@@ -30,24 +31,24 @@ function drawDisplayTexture(
   // text stays legible when the plane is minified on a phone; redraws only
   // happen when temperature/state changes, so resolution costs ~nothing.
   ctx.fillStyle = active ? '#38BDF8' : '#475569';
-  ctx.fillRect(52, 72, 30, 140);
+  ctx.fillRect(44, 52, 26, 132);
 
   // Setpoint temperature dominates the panel
   ctx.fillStyle = active ? '#BAE6FD' : '#CBD5E1';
   ctx.font = '700 140px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  ctx.fillText(tempText, canvas.width - 52, canvas.height * 0.54);
+  ctx.fillText(tempText, canvas.width - 44, canvas.height * 0.54);
 
   // Brand + status, simplified and large enough to read
   ctx.fillStyle = '#E2E8F0';
-  ctx.font = '700 50px "Plus Jakarta Sans", sans-serif';
+  ctx.font = '700 44px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('PD DuoClima', 118, canvas.height * 0.36);
+  ctx.fillText('PD DuoClima', 102, canvas.height * 0.34);
 
   ctx.fillStyle = active ? '#38BDF8' : '#94A3B8';
-  ctx.font = '600 44px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(active ? 'COOL' : 'STANDBY', 118, canvas.height * 0.68);
+  ctx.font = '600 42px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(active ? 'COOL' : 'STANDBY', 102, canvas.height * 0.7);
 }
 
 export function createAirConditionerModel(
@@ -146,7 +147,8 @@ export function createAirConditionerModel(
     bevelEnabled: true,
     bevelThickness: 0.04,
     bevelSize: 0.04,
-    bevelSegments: 4,
+    bevelSegments: 6,
+    curveSegments: 24,
   });
   bodyGeo.center();
   bodyGeo.rotateY(Math.PI / 2);
@@ -158,7 +160,7 @@ export function createAirConditionerModel(
   root.add(bodyMesh);
 
   // 2. Front stepped fascia plate
-  const fasciaGeo = new THREE.BoxGeometry(width - 0.14, 0.72, 0.09);
+  const fasciaGeo = new RoundedBoxGeometry(width - 0.14, 0.72, 0.09, 3, 0.04);
   disposables.push(fasciaGeo);
   const fasciaMesh = new THREE.Mesh(fasciaGeo, fasciaMaterial);
   fasciaMesh.position.set(0, 0.14, 0.56);
@@ -168,7 +170,7 @@ export function createAirConditionerModel(
   root.add(fasciaMesh);
 
   // 3. Brushed aluminum side end-caps + rear mounting plate
-  const capGeo = new THREE.BoxGeometry(0.08, 1.14, 1.06);
+  const capGeo = new RoundedBoxGeometry(0.08, 1.14, 1.06, 3, 0.035);
   disposables.push(capGeo);
   const leftCap = new THREE.Mesh(capGeo, brushedMetalMaterial);
   leftCap.position.set(-width / 2 - 0.01, 0.03, 0.01);
@@ -196,7 +198,7 @@ export function createAirConditionerModel(
   // 5. Procedural LED Display Panel
   const displayCanvas = document.createElement('canvas');
   displayCanvas.width = 1024;
-  displayCanvas.height = 284;
+  displayCanvas.height = 236;
   drawDisplayTexture(displayCanvas, '22.0°C', false);
 
   const displayTexture = new THREE.CanvasTexture(displayCanvas);
@@ -207,22 +209,40 @@ export function createAirConditionerModel(
   displayTexture.anisotropy = Math.min(maxAnisotropy, 8);
   disposables.push(displayTexture);
 
-  const displayMaterial = new THREE.MeshStandardMaterial({
+  // Unlit: a lit standard material + ACES tone mapping washed the small
+  // text out. Basic material shows the texture exactly as drawn.
+  const displayMaterial = new THREE.MeshBasicMaterial({
     map: displayTexture,
-    emissiveMap: displayTexture,
-    emissive: new THREE.Color(0xffffff),
-    emissiveIntensity: 0.72,
-    roughness: 0.22,
-    metalness: 0.15,
+    toneMapped: false,
   });
   disposables.push(displayMaterial);
 
-  const displayGeo = new THREE.PlaneGeometry(1.12, 0.31);
+  // Display plane sized for legibility, not realism: at 1.12 wide it was
+  // ~70x19 CSS px on a phone (temp glyphs ~7px). 2.34 wide lands at
+  // ~143x33 CSS px with ~15px temperature glyphs.
+  const bezelGeo = new RoundedBoxGeometry(2.46, 0.62, 0.05, 3, 0.05);
+  disposables.push(bezelGeo);
+  const bezelMesh = new THREE.Mesh(bezelGeo, darkCavityMaterial);
+  bezelMesh.position.set(-0.92, 0.15, 0.6);
+  bezelMesh.rotation.x = -0.06;
+  root.add(bezelMesh);
+
+  const displayGeo = new THREE.PlaneGeometry(2.34, 0.54);
   disposables.push(displayGeo);
   const displayMesh = new THREE.Mesh(displayGeo, displayMaterial);
-  displayMesh.position.set(-1.38, 0.15, 0.612);
+  displayMesh.position.set(-0.92, 0.15, 0.632);
   displayMesh.rotation.x = -0.06;
   root.add(displayMesh);
+
+  // Fascia vent slots on the right, balancing the larger display
+  const slotGeo = new THREE.BoxGeometry(1.15, 0.028, 0.02);
+  disposables.push(slotGeo);
+  for (let i = 0; i < 4; i++) {
+    const slot = new THREE.Mesh(slotGeo, darkCavityMaterial);
+    slot.position.set(1.42, 0.33 - i * 0.13, 0.612);
+    slot.rotation.x = -0.06;
+    root.add(slot);
+  }
 
   // 6. Top Intake Grille Slats (InstancedMesh)
   const slatCount = 16;
@@ -251,7 +271,7 @@ export function createAirConditionerModel(
   plenumMesh.position.set(0, -0.44, 0.28);
   root.add(plenumMesh);
 
-  const fanGeo = new THREE.CylinderGeometry(0.095, 0.095, width - 0.55, 16, 1);
+  const fanGeo = new THREE.CylinderGeometry(0.095, 0.095, width - 0.55, 32, 1);
   fanGeo.rotateZ(Math.PI / 2);
   disposables.push(fanGeo);
   const fanDrum = new THREE.Mesh(fanGeo, brushedMetalMaterial);
@@ -263,7 +283,7 @@ export function createAirConditionerModel(
   outerFlapPivot.position.set(0, -0.5, 0.48);
   root.add(outerFlapPivot);
 
-  const outerFlapGeo = new THREE.BoxGeometry(width - 0.42, 0.045, 0.24);
+  const outerFlapGeo = new RoundedBoxGeometry(width - 0.42, 0.045, 0.24, 2, 0.02);
   disposables.push(outerFlapGeo);
   const outerFlapMesh = new THREE.Mesh(outerFlapGeo, bladeMaterial);
   outerFlapMesh.position.set(0, 0, -0.09);
@@ -272,7 +292,7 @@ export function createAirConditionerModel(
 
   // 9. Six Directional Air-Guide Blades (Vanes) inside the discharge plenum
   const vanePivots: THREE.Group[] = [];
-  const vaneGeo = new THREE.BoxGeometry(0.055, 0.19, 0.3);
+  const vaneGeo = new RoundedBoxGeometry(0.055, 0.19, 0.3, 2, 0.02);
   disposables.push(vaneGeo);
 
   const vaneCount = 6;
@@ -299,7 +319,6 @@ export function createAirConditionerModel(
     lastActive = active;
     drawDisplayTexture(displayCanvas, tempText, active);
     displayTexture.needsUpdate = true;
-    displayMaterial.emissiveIntensity = active ? 0.92 : 0.65;
   };
 
   // First draw may run before webfonts load and fall back to generic

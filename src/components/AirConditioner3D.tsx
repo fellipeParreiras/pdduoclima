@@ -75,9 +75,9 @@ export function AirConditioner3D({
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        // MSAA + alpha compositing over the page is a full-canvas GPU
-        // pass; on phones the canvas is small and DPR is capped at 1.
-        antialias: !isSoftwareGl && !isSmallScreen,
+        // MSAA on: at the 15fps mobile cap the canvas is small enough
+        // that antialiasing costs little and edges/display stay crisp.
+        antialias: !isSoftwareGl,
         alpha: true,
         powerPreference: 'high-performance',
       });
@@ -89,14 +89,15 @@ export function AirConditioner3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    // Cap pixel ratio: full retina (2-3x) on a decorative WebGL canvas is
-    // the single biggest GPU fill cost on phones.
+    // Pixel ratio: DPR 1 on a DPR-3.5 phone upscaled the whole AC and
+    // blurred the display text. 1.5 on phones / 2 on desktop at the
+    // existing fps caps keeps fill cost bounded (~0.35M px/frame mobile).
     renderer.setPixelRatio(
       isSoftwareGl
         ? 1
         : Math.min(
             window.devicePixelRatio || 1,
-            window.innerWidth <= 1024 ? 1 : 1.5
+            window.innerWidth <= 640 ? 1.5 : window.innerWidth <= 1024 ? 1.25 : 2
           )
     );
     renderer.setClearColor(0x000000, 0);
