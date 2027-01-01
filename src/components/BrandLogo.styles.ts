@@ -18,7 +18,12 @@ export const FloatingLogoLink = styled.a`
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
     top: 12px;
-    left: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+
+    &:hover {
+      transform: translateX(-50%) translateY(-1px);
+    }
   }
 `;
 
