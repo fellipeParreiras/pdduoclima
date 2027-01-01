@@ -98,7 +98,8 @@ export const MobileCutoutStage = styled.div`
     z-index: 2;
     pointer-events: none;
     width: 100%;
-    height: 84%;
+    /* 80% (was 84%): head sits lower, clear of the AC above. */
+    height: 80%;
   }
 `;
 

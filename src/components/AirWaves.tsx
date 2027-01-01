@@ -110,7 +110,11 @@ export function AirWaves({ targetPercentX, active }: AirWavesProps) {
       const alpha = p.alpha * fade * globalAlpha;
       if (alpha < 0.01) return;
       // Inlined path math: no per-point object allocations per frame.
-      const ventY = height * (width <= 1024 ? 0.34 : 0.42);
+      // Desktop: particle area top lowered (+64px from the original
+      // origin); floorY below stays at 0.99 — span compresses from the
+      // top, bottom limit unchanged, per owner feedback.
+      const ventY =
+        width <= 1024 ? height * 0.34 : height * 0.42 + 64;
       const startX = width / 2 + p.seedX * width * 0.27;
       const endX =
         (currentTargetX / 100) * width + p.seedEndX * width * 0.06;

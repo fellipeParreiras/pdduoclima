@@ -134,7 +134,9 @@ export function AirConditioner3D({
         mobileAcScale = aspect < 1.1 ? 0.8 : 0.88;
         const acFrontHalfWidth = 2.52 * mobileAcScale;
         const acFrontZ = 0.68 * mobileAcScale;
-        const minDistForWidth = acFrontHalfWidth / (0.95 * aspect * tanHalfFov);
+        // AC spans ~72% of stage width on mobile: at 95% it covered the
+        // technician's head; 72% keeps it prominent with clearance.
+        const minDistForWidth = acFrontHalfWidth / (0.72 * aspect * tanHalfFov);
         const minDistForHeight = (2.15 * mobileAcScale) / (0.94 * tanHalfFov);
         const fitZ = Math.max(
           minDistForWidth + acFrontZ,
@@ -291,8 +293,8 @@ export function AirConditioner3D({
 
       const baseAcY = isMobileLayout
         ? Math.max(
-            mobileVisibleHalfHeight * 0.42,
-            mobileVisibleHalfHeight - 0.68 * mobileAcScale - 0.12
+            mobileVisibleHalfHeight * 0.5,
+            mobileVisibleHalfHeight - 0.68 * mobileAcScale - 0.02
           )
         : 0.24;
       const baseAcRotY = isMobileLayout ? 0 : -0.48;
