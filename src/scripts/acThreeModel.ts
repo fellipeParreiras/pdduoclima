@@ -26,26 +26,28 @@ function drawDisplayTexture(
   ctx.fillStyle = active ? '#071B2E' : '#0D1E2E';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-  // Subtle status dot/bar only when actively blowing
+  // Status bar only when actively blowing. The canvas is 1024x284 so the
+  // text stays legible when the plane is minified on a phone; redraws only
+  // happen when temperature/state changes, so resolution costs ~nothing.
   ctx.fillStyle = active ? '#38BDF8' : '#475569';
-  ctx.fillRect(18, 22, 10, 44);
+  ctx.fillRect(52, 72, 30, 140);
 
-  // Setpoint temperature
-  ctx.fillStyle = active ? '#7DD3FC' : '#94A3B8';
-  ctx.font = '600 44px "JetBrains Mono", monospace';
+  // Setpoint temperature dominates the panel
+  ctx.fillStyle = active ? '#BAE6FD' : '#CBD5E1';
+  ctx.font = '700 140px "JetBrains Mono", monospace';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  ctx.fillText(tempText, canvas.width - 20, canvas.height * 0.52);
+  ctx.fillText(tempText, canvas.width - 52, canvas.height * 0.54);
 
-  // Brand micro-label
-  ctx.fillStyle = '#CBD5E1';
-  ctx.font = '600 16px "Plus Jakarta Sans", sans-serif';
+  // Brand + status, simplified and large enough to read
+  ctx.fillStyle = '#E2E8F0';
+  ctx.font = '700 50px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('PD DuoClima', 38, canvas.height * 0.34);
+  ctx.fillText('PD DuoClima', 118, canvas.height * 0.36);
 
-  ctx.fillStyle = active ? '#38BDF8' : '#64748B';
-  ctx.font = '500 13px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText(active ? 'COOL AIRFLOW' : 'STANDBY', 38, canvas.height * 0.66);
+  ctx.fillStyle = active ? '#38BDF8' : '#94A3B8';
+  ctx.font = '600 44px "Plus Jakarta Sans", sans-serif';
+  ctx.fillText(active ? 'COOL' : 'STANDBY', 118, canvas.height * 0.68);
 }
 
 export function createAirConditionerModel(
@@ -193,13 +195,16 @@ export function createAirConditionerModel(
 
   // 5. Procedural LED Display Panel
   const displayCanvas = document.createElement('canvas');
-  displayCanvas.width = 320;
-  displayCanvas.height = 88;
+  displayCanvas.width = 1024;
+  displayCanvas.height = 284;
   drawDisplayTexture(displayCanvas, '22.0°C', false);
 
   const displayTexture = new THREE.CanvasTexture(displayCanvas);
   displayTexture.colorSpace = THREE.SRGBColorSpace;
-  displayTexture.anisotropy = maxAnisotropy;
+  displayTexture.magFilter = THREE.LinearFilter;
+  displayTexture.minFilter = THREE.LinearMipmapLinearFilter;
+  displayTexture.generateMipmaps = true;
+  displayTexture.anisotropy = Math.min(maxAnisotropy, 8);
   disposables.push(displayTexture);
 
   const displayMaterial = new THREE.MeshStandardMaterial({
@@ -287,11 +292,24 @@ export function createAirConditionerModel(
   // Orient the AC unit in a crisp 3/4 profile facing toward the LEFT side of the screen
   root.rotation.set(0.09, -0.48, 0);
 
+  let lastTempText = '22.0°C';
+  let lastActive = false;
   const updateDisplay = (tempText: string, active: boolean) => {
+    lastTempText = tempText;
+    lastActive = active;
     drawDisplayTexture(displayCanvas, tempText, active);
     displayTexture.needsUpdate = true;
     displayMaterial.emissiveIntensity = active ? 0.92 : 0.65;
   };
+
+  // First draw may run before webfonts load and fall back to generic
+  // monospace/sans; redraw once fonts arrive so glyphs are the real ones.
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    document.fonts.ready.then(() => {
+      drawDisplayTexture(displayCanvas, lastTempText, lastActive);
+      displayTexture.needsUpdate = true;
+    }).catch(() => undefined);
+  }
 
   const dispose = () => {
     disposables.forEach((item) => item.dispose());
