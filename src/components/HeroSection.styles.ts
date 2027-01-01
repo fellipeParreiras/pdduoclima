@@ -521,9 +521,10 @@ export const WhatsAppCtaButton = styled.a`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 10px 8px;
-    font-size: 0.875rem;
-    box-shadow: 0 6px 14px -8px rgba(31, 170, 85, 0.48);
+    /* Mobile: written WhatsApp button removed — the floating icon
+       button covers it, and the blue quote button (flex: 1) expands
+       to fill the whole row. */
+    display: none;
   }
 `;
 

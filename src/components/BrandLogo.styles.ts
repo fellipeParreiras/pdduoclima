@@ -10,15 +10,12 @@ export const FloatingLogoLink = styled.a`
   align-items: center;
   text-decoration: none;
   cursor: pointer;
-  /* Logotype (icon + text) sits on an intense blur pill so busy
-     backgrounds behind it do not muddle the lettering. Small fixed
-     element, so the backdrop blur area stays tiny on mobile. */
+  /* Desktop: no pill background — logotype sits directly on the page.
+     Padding kept so geometry (and section top padding math) is
+     unchanged. The intense blur pill exists only on mobile, where
+     busy backgrounds muddle the lettering. */
   padding: 6px 18px;
   border-radius: 999px;
-  background-color: rgba(244, 248, 252, 0.28);
-  border: 1px solid rgba(244, 248, 252, 0.35);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
   transition: transform ${({ theme }) => theme.transitions.fast};
 
   &:hover {
@@ -30,6 +27,10 @@ export const FloatingLogoLink = styled.a`
     left: 50%;
     transform: translateX(-50%);
     padding: 4px 14px;
+    background-color: rgba(244, 248, 252, 0.28);
+    border: 1px solid rgba(244, 248, 252, 0.35);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
 
     &:hover {
       transform: translateX(-50%) translateY(-1px);

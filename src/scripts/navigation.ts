@@ -12,9 +12,12 @@ import type { SectionId } from '../types/landing';
  *   the Área top, the settle assist re-engages and lands the page on
  *   Área / quote / hero tops.
  */
+let programmaticScrollUntil = 0;
+
 export function scrollToSection(sectionId: SectionId): void {
   const target = document.getElementById(sectionId);
   if (!target) return;
+  programmaticScrollUntil = Date.now() + 1200;
 
   const prefersReducedMotion = window.matchMedia(
     '(prefers-reduced-motion: reduce)'
@@ -40,9 +43,13 @@ export function useSingleScrollNavigation(_sectionIds: SectionId[]): void {
     }
     let timer: number | undefined;
     let settling = false;
+    let gestureStartY: number | null = null;
+    let restingY = window.scrollY;
 
     const settle = () => {
-      if (settling) return;
+      const startY = gestureStartY;
+      gestureStartY = null;
+      if (settling || Date.now() < programmaticScrollUntil) return;
       const tops = ['hero', 'orcamento', 'servicos']
         .map((id) => document.getElementById(id))
         .filter((el): el is HTMLElement => el !== null)
@@ -51,19 +58,61 @@ export function useSingleScrollNavigation(_sectionIds: SectionId[]): void {
       const areaTop = tops[2];
       const y = window.scrollY;
       // At/below Área top: free native scroll (FAQ/contact/footer).
-      if (y >= areaTop - 2) return;
-      const nearest = tops.reduce((best, top) =>
-        Math.abs(top - y) < Math.abs(best - y) ? top : best
-      );
-      if (Math.abs(nearest - y) <= 8) return;
+      if (y >= areaTop - 2) {
+        restingY = y;
+        return;
+      }
+
+      let target: number;
+      const isDesktop = window.matchMedia('(min-width: 641px)').matches;
+      if (isDesktop && startY !== null) {
+        // Direction-aware landing: nearest-top logic fought the wheel
+        // (a ~100px notch never reaches the halfway point of a
+        // 100dvh section, so every notch got pulled back). On
+        // desktop, moving >90px from the section you started on
+        // advances to the adjacent section — 1-2 wheel notches per
+        // section change, never resting in between.
+        const startIndex = tops.reduce(
+          (best, top, idx) =>
+            Math.abs(top - startY) < Math.abs(tops[best] - startY)
+              ? idx
+              : best,
+          0
+        );
+        const delta = y - startY;
+        if (Math.abs(delta) > 90) {
+          const nextIndex = Math.min(
+            tops.length - 1,
+            Math.max(0, startIndex + (delta > 0 ? 1 : -1))
+          );
+          target = tops[nextIndex];
+        } else {
+          target = tops[startIndex];
+        }
+      } else {
+        target = tops.reduce((best, top) =>
+          Math.abs(top - y) < Math.abs(best - y) ? top : best
+        );
+      }
+      if (Math.abs(target - y) <= 8) {
+        restingY = y;
+        return;
+      }
       settling = true;
-      window.scrollTo({ top: nearest, behavior: 'smooth' });
+      window.scrollTo({ top: target, behavior: 'smooth' });
       window.setTimeout(() => {
         settling = false;
+        restingY = window.scrollY;
       }, 700);
     };
 
     const onScroll = () => {
+      if (Date.now() < programmaticScrollUntil) {
+        restingY = window.scrollY;
+        gestureStartY = null;
+        return;
+      }
+      if (gestureStartY === null) gestureStartY = restingY;
       window.clearTimeout(timer);
       timer = window.setTimeout(settle, 140);
     };

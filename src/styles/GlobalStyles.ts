@@ -14,11 +14,19 @@ export const GlobalStyles = createGlobalStyle`
        settle assist in navigation.ts guarantees no resting between
        hero/quote/Área and re-engages when scrolling back up into Área.
        Proximity (not mandatory) so leaving Área downward is never
-       trapped. No scroll-padding-top: it offset snap landings. */
-    scroll-snap-type: y proximity;
+       trapped. No scroll-padding-top: it offset snap landings.
+       Mobile only: on desktop CSS proximity snap fought wheel
+       scrolling (each notch got pulled back), so desktop relies on
+       the direction-aware settle assist alone. */
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    html {
+      scroll-snap-type: y proximity;
+    }
   }
 
   #hero,
