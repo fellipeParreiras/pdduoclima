@@ -349,12 +349,13 @@ export function LocalContent() {
         <Container>
           <Kicker>Área de atendimento · Belo Horizonte e Contagem</Kicker>
           <Heading>
-            Instalador de ar-condicionado em BH e manutenção em Contagem
+            Instalação e manutenção de ar-condicionado em BH e Contagem
           </Heading>
           <Lead>
-            Se você procura um instalador de ar-condicionado em BH ou
-            manutenção de ar-condicionado em Contagem, a {COMPANY_NAME}{' '}
-            atende residências e empresas nas duas cidades com instalação,
+            Procurando um instalador de ar-condicionado em BH ou
+            manutenção de ar-condicionado em Contagem? A {COMPANY_NAME}{' '}
+            faz todos os serviços nas duas cidades: atende residências e
+            empresas em Belo Horizonte e em Contagem com instalação,
             reparo, manutenção preventiva e higienização de aparelhos split
             e inverter. O orçamento pode ser pedido online, em poucos
             passos, ou direto pelo WhatsApp{' '}

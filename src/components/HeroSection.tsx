@@ -160,10 +160,10 @@ export function HeroSection() {
               Instalação e manutenção de ar-condicionado em BH e Contagem
             </HeroHeading>
             <HeroLead>
-              A PD DuoClima é instaladora de ar-condicionado em Belo
-              Horizonte e faz manutenção de ar-condicionado em Contagem:
-              instalação, reparo, manutenção preventiva e higienização de
-              aparelhos split e inverter. Peça um orçamento pelo WhatsApp{' '}
+              A PD DuoClima instala e faz manutenção de ar-condicionado
+              em Belo Horizonte e em Contagem: instalação, reparo,
+              manutenção preventiva e higienização de aparelhos split e
+              inverter, nas duas cidades. Peça um orçamento pelo WhatsApp{' '}
               <a href={CONTACT_PHONE_TEL_URL}>{CONTACT_PHONE_DISPLAY}</a>.
             </HeroLead>
 

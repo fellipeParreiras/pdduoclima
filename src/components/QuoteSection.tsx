@@ -276,7 +276,7 @@ export function QuoteSection() {
           <SectionHeading>Solicite seu orçamento sob medida</SectionHeading>
           <SectionLead>
             Responda apenas o essencial sobre seu local e aparelho para que
-            nossa equipe técnica envie uma proposta rápida e precisa.
+            nossa equipe técnica envie uma proposta adequada ao seu caso.
           </SectionLead>
         </SectionIntro>
 
@@ -467,7 +467,7 @@ export function QuoteSection() {
                         {formState.equipment.hasEquipment === 'sim'
                           ? 'Ótimo! Vamos instalar seu equipamento conforme o manual do fabricante.'
                           : formState.equipment.hasEquipment === 'nao'
-                            ? 'Sem problemas! Vamos lhe indicar o melhor equipamento para a sua realidade.'
+                            ? 'Sem problemas! Vamos lhe indicar um equipamento adequado para a sua realidade.'
                             : ''}
                       </PastelHelperText>
                     </StepSectionBlock>

@@ -47,7 +47,7 @@ export const CLIMATE_FEATURES: ClimateFeature[] = [
     title: 'Reparo',
     summary:
       'Diagnóstico ágil e conserto de placas inverter, compressores, capacitores, sensores e vazamentos.',
-    metric: 'Atendimento rápido',
+    metric: 'Diagnóstico do defeito',
     iconName: 'thermometer',
     bladeYawRad: -0.18,
     bladePitchRad: 0.56,
@@ -59,7 +59,7 @@ export const CLIMATE_FEATURES: ClimateFeature[] = [
     title: 'Manutenção',
     summary:
       'Revisão preventiva periódica de serpentinas, dreno e pressão para preservar eficiência e durabilidade.',
-    metric: 'Até 30% de economia',
+    metric: 'Revisão periódica programada',
     iconName: 'shield',
     bladeYawRad: 0.18,
     bladePitchRad: 0.56,
@@ -70,8 +70,8 @@ export const CLIMATE_FEATURES: ClimateFeature[] = [
     indexLabel: '04',
     title: 'Limpeza e sanitização',
     summary:
-      'Higienização profunda de turbina e evaporadora com ação antibacteriana para um fluxo de ar puro e sem odores.',
-    metric: 'Fluxo 99,9% limpo',
+      'Higienização profunda de turbina e evaporadora para um fluxo de ar limpo e sem odores.',
+    metric: 'Turbina e evaporadora',
     iconName: 'wind',
     bladeYawRad: 0.52,
     bladePitchRad: 0.62,
