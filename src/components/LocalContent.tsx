@@ -21,12 +21,12 @@ import {
 const Section = styled.section`
   position: relative;
   width: 100%;
-  padding: 72px 24px;
+  padding: 126px 24px 72px;
   background: linear-gradient(180deg, #f7fbff 0%, #eef4f9 100%);
   color: ${({ theme }) => theme.colors.inkPrimary};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 48px 16px;
+    padding: 82px 16px 48px;
   }
 `;
 
@@ -198,7 +198,7 @@ const ServicesSection = styled(Section)`
   align-items: center;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 58px 14px 20px;
+    padding: 82px 14px 20px;
     align-items: flex-start;
   }
 `;

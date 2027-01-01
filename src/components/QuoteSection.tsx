@@ -31,7 +31,11 @@ import {
 } from '../scripts';
 import type { EquipmentTypeOption, QuoteFormState } from '../types/quote';
 import { AirflowBackground } from './AirflowBackground';
-import { BrandEmblem, QUICK_SELECT_BRANDS } from './BrandLogos';
+import {
+  BrandEmblem,
+  HERO_MARQUEE_BRANDS,
+  QUICK_SELECT_BRANDS,
+} from './BrandLogos';
 import { LocationMapPicker } from './LocationMapPicker';
 import {
   AutocompleteList,
@@ -510,7 +514,10 @@ export function QuoteSection() {
       </AutocompleteWrapper>
 
       <BrandQuickRow role="group" aria-label="Marcas rápidas">
-        {QUICK_SELECT_BRANDS.map(({ brand, label }) => {
+        {(isMobile
+          ? HERO_MARQUEE_BRANDS.map((brand) => ({ brand, label: brand }))
+          : QUICK_SELECT_BRANDS
+        ).map(({ brand, label }) => {
           const normalizedValue =
             formState.equipment.brandModel.trim().toLowerCase();
           const isSelected =

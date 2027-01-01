@@ -5,7 +5,7 @@ export const QuoteWrapper = styled.section`
   height: 100vh;
   height: 100svh;
   height: 100dvh;
-  padding: 108px 24px 18px;
+  padding: 126px 24px 18px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -14,7 +14,7 @@ export const QuoteWrapper = styled.section`
   border-top: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    padding: 104px 14px 14px;
+    padding: 126px 14px 14px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
@@ -23,7 +23,7 @@ export const QuoteWrapper = styled.section`
     height: 100vh;
     height: 100svh;
     height: 100dvh;
-    padding: 60px 10px 10px;
+    padding: 82px 10px 10px;
   }
 `;
 
@@ -467,7 +467,9 @@ export const BrandQuickRow = styled.div`
   width: 100%;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    gap: 4px;
+    /* Mobile shows every brand with an image (9 logos): 3x3 grid. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 `;
 

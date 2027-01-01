@@ -8,14 +8,14 @@ export const GlobalStyles = createGlobalStyle`
   }
 
   html {
-    /* Mandatory native snap so the page never rests between sections.
-       Snap points at every section top (hero/quote/services/FAQ) plus
-       the footer end. Sections taller than the viewport (services on
-       phones, FAQ + footer combined) form a range of valid snap
-       positions, so inside FAQ/contact scrolling stays free — snap
-       only engages entering/leaving that area. No scroll-padding-top:
-       it offset every snap landing by the header height (undershoot). */
-    scroll-snap-type: y mandatory;
+    /* Native snap only down to "Área de atendimento" (#servicos):
+       points at hero/quote/Área tops. Below Área (FAQ/contact/footer)
+       there are no snap points and scrolling is fully native; the JS
+       settle assist in navigation.ts guarantees no resting between
+       hero/quote/Área and re-engages when scrolling back up into Área.
+       Proximity (not mandatory) so leaving Área downward is never
+       trapped. No scroll-padding-top: it offset snap landings. */
+    scroll-snap-type: y proximity;
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -23,14 +23,9 @@ export const GlobalStyles = createGlobalStyle`
 
   #hero,
   #orcamento,
-  #servicos,
-  #faq {
+  #servicos {
     scroll-snap-align: start;
     scroll-snap-stop: always;
-  }
-
-  #rodape {
-    scroll-snap-align: end;
   }
 
   body {

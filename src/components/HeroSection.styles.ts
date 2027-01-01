@@ -162,7 +162,7 @@ export const HeroContainer = styled.div`
   max-width: ${({ theme }) => theme.spacing.containerMax};
   min-width: 0;
   margin: 0 auto;
-  padding: 104px 32px 14px;
+  padding: 126px 32px 14px;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
@@ -176,12 +176,12 @@ export const HeroContainer = styled.div`
     max-width: 680px;
     min-height: 0;
     align-self: stretch;
-    padding: 72px 20px 8px;
+    padding: 126px 20px 8px;
     gap: 0;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 62px 12px 4px;
+    padding: 82px 12px 4px;
   }
 `;
 
