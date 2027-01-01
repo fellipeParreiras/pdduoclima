@@ -47,16 +47,17 @@ export function AirConditioner3D({
   );
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const renderOnceRef = useRef<(() => void) | null>(null);
+  const displayKeyRef = useRef<string>('');
 
   useEffect(() => {
     activeFeatureRef.current = activeFeature;
     isManuallyHoveredRef.current = isManuallyHovered;
 
-    if (updateDisplayRef.current) {
-      updateDisplayRef.current(
-        activeFeature ? '19.5°C' : '22.0°C',
-        activeFeature !== null
-      );
+    const tempText = activeFeature ? '19.5°C' : '22.0°C';
+    const displayKey = `${tempText}|${activeFeature !== null}`;
+    if (updateDisplayRef.current && displayKeyRef.current !== displayKey) {
+      displayKeyRef.current = displayKey;
+      updateDisplayRef.current(tempText, activeFeature !== null);
     }
 
     // Reduced-motion: repaint a single static frame for the new feature.
@@ -70,9 +71,12 @@ export function AirConditioner3D({
 
     const isSoftwareGl = detectSoftwareGl();
 
+    const isSmallScreen = window.innerWidth <= 1024;
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
+        // MSAA on: at the 15fps mobile cap the canvas is small enough
+        // that antialiasing costs little and edges/display stay crisp.
         antialias: !isSoftwareGl,
         alpha: true,
         powerPreference: 'high-performance',
@@ -85,18 +89,22 @@ export function AirConditioner3D({
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
-    // Cap pixel ratio: full retina (2-3x) on a decorative WebGL canvas is
-    // the single biggest GPU fill cost on phones.
+    // Pixel ratio: DPR 1 on a DPR-3.5 phone upscaled the whole AC and
+    // blurred the display text. 1.5 on phones / 2 on desktop at the
+    // existing fps caps keeps fill cost bounded (~0.35M px/frame mobile).
     renderer.setPixelRatio(
       isSoftwareGl
         ? 1
         : Math.min(
             window.devicePixelRatio || 1,
-            window.innerWidth <= 1024 ? 1 : 1.5
+            window.innerWidth <= 640 ? 1.5 : window.innerWidth <= 1024 ? 1.25 : 2
           )
     );
     renderer.setClearColor(0x000000, 0);
-    renderer.shadowMap.enabled = !isSoftwareGl;
+    // Shadow map re-renders the scene into a depth target every frame and
+    // PCFSoft samples it in every physical material — the AC floats with
+    // no ground plane, so on phones this bought almost nothing visually.
+    renderer.shadowMap.enabled = !isSoftwareGl && !isSmallScreen;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const initialWidth = Math.max(container.clientWidth, 320);
@@ -124,11 +132,13 @@ export function AirConditioner3D({
         const aspect = Math.max(w / Math.max(h, 1), 0.5);
         camera.aspect = aspect;
         const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(40 / 2));
-        mobileAcScale = aspect < 1.1 ? 0.68 : 0.78;
+        mobileAcScale = aspect < 1.1 ? 0.8 : 0.88;
         const acFrontHalfWidth = 2.52 * mobileAcScale;
         const acFrontZ = 0.68 * mobileAcScale;
-        const minDistForWidth = acFrontHalfWidth / (0.86 * aspect * tanHalfFov);
-        const minDistForHeight = (2.15 * mobileAcScale) / (0.88 * tanHalfFov);
+        // AC spans ~72% of stage width on mobile: at 95% it covered the
+        // technician's head; 72% keeps it prominent with clearance.
+        const minDistForWidth = acFrontHalfWidth / (0.72 * aspect * tanHalfFov);
+        const minDistForHeight = (2.15 * mobileAcScale) / (0.94 * tanHalfFov);
         const fitZ = Math.max(
           minDistForWidth + acFrontZ,
           minDistForHeight + acFrontZ,
@@ -164,7 +174,7 @@ export function AirConditioner3D({
 
     const keyLight = new THREE.DirectionalLight(0xfff7ed, 2.2);
     keyLight.position.set(4.5, 6.2, 5.4);
-    keyLight.castShadow = !isSoftwareGl;
+    keyLight.castShadow = !isSoftwareGl && !isSmallScreen;
     const shadowSize = window.innerWidth <= 1024 ? 512 : 1024;
     keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     keyLight.shadow.camera.near = 1;
@@ -186,7 +196,7 @@ export function AirConditioner3D({
     scene.add(fillLight);
 
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
-    const acRig = createAirConditionerModel(maxAniso);
+    const acRig = createAirConditionerModel(maxAniso, isSmallScreen);
     acRig.root.scale.setScalar(0.98);
     acRig.root.position.set(0, 0.24, 0);
     scene.add(acRig.root);
@@ -213,11 +223,21 @@ export function AirConditioner3D({
       handleContextRestored
     );
 
+    let lastResizeW = initialWidth;
+    let lastResizeH = initialHeight;
     const resizeObserver = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
       const w = Math.max(entry.contentRect.width, 200);
       const h = Math.max(entry.contentRect.height, 140);
+      // Mobile URL bar show/hide changes dvh by ~60px while scrolling;
+      // reallocating the WebGL drawing buffer on each step janks scroll.
+      // Only react to real layout changes (rotation, breakpoint, big jump).
+      if (Math.abs(w - lastResizeW) < 24 && Math.abs(h - lastResizeH) < 72) {
+        return;
+      }
+      lastResizeW = w;
+      lastResizeH = h;
       updateCameraFraming(w, h);
       renderer.setSize(w, h);
     });
@@ -256,11 +276,15 @@ export function AirConditioner3D({
     const tick = () => {
       if (disposed || !loopActive) return;
 
-      // Cap at ~45fps on smaller screens; delta-based animation keeps the
-      // same speed, the GPU just gets fewer, cheaper frames.
+      // Cap fps on smaller screens; delta-based animation keeps the same
+      // speed, the GPU just gets fewer, cheaper frames. Measured on the
+      // owner's phone (DPR 3.5): animated hero 21fps/47ms frames vs
+      // frozen 61fps/16.4ms — continuous compositing is the budget.
+      // Phones (<=640px) get 15fps: slow float/fan/flap still reads fine.
       if (!isSoftwareGl && window.innerWidth <= 1024) {
+        const fpsCap = window.innerWidth <= 640 ? 15 : 30;
         const now = performance.now();
-        if (now - lastFrameTime < 1000 / 45) {
+        if (now - lastFrameTime < 1000 / fpsCap) {
           frameId = requestAnimationFrame(tick);
           return;
         }
@@ -273,8 +297,8 @@ export function AirConditioner3D({
 
       const baseAcY = isMobileLayout
         ? Math.max(
-            mobileVisibleHalfHeight * 0.42,
-            mobileVisibleHalfHeight - 0.68 * mobileAcScale - 0.12
+            mobileVisibleHalfHeight * 0.5,
+            mobileVisibleHalfHeight - 0.68 * mobileAcScale - 0.02
           )
         : 0.24;
       const baseAcRotY = isMobileLayout ? 0 : -0.48;

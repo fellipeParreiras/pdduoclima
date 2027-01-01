@@ -3,8 +3,9 @@ import styled from 'styled-components';
 export const QuoteWrapper = styled.section`
   position: relative;
   height: 100vh;
+  height: 100svh;
   height: 100dvh;
-  padding: 108px 24px 18px;
+  padding: 126px 24px 18px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -13,11 +14,16 @@ export const QuoteWrapper = styled.section`
   border-top: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.md}) {
-    padding: 104px 14px 14px;
+    padding: 126px 14px 14px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 68px 10px 12px;
+    /* Exactly one viewport tall on phones too (owner request);
+       svh/dvh track the URL bar so the snap landing stays exact. */
+    height: 100vh;
+    height: 100svh;
+    height: 100dvh;
+    padding: 82px 10px 10px;
   }
 `;
 
@@ -33,6 +39,15 @@ export const QuoteContainer = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    /* Fill the section so the card can stretch and the question
+       block centers in the leftover space; intro + progress stay
+       pinned at the top. */
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+  }
 `;
 
 export const SectionIntro = styled.div`
@@ -159,7 +174,7 @@ export const StepNumber = styled.span<{ $active: boolean }>`
 export const QuoteFormCard = styled.div`
   background-color: rgba(12, 26, 40, 0.88);
   border: 1px solid ${({ theme }) => theme.colors.borderDarkHairline};
-  border-radius: ${({ theme }) => theme.radii.xl};
+  border-radius: ${({ theme }) => theme.radii.md};
   padding: 20px 24px;
   box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.55);
   display: flex;
@@ -176,7 +191,35 @@ export const QuoteFormCard = styled.div`
     padding: 14px 12px;
     gap: 12px;
     border-radius: ${({ theme }) => theme.radii.lg};
+    flex: 1;
+    min-height: 0;
   }
+`;
+
+/* Mobile wizard: the question block hugs its content (fit-content,
+   not flex:1) and centers vertically in the space between the
+   progress bar (top) and the nav buttons (bottom) via auto margins.
+   Tall blocks cap at the available height and scroll inside instead
+   of clipping; auto margins collapse when it overflows. */
+export const MobileQuestionBlock = styled.div`
+  flex: 0 1 auto;
+  height: fit-content;
+  max-height: 100%;
+  min-height: 0;
+  margin-top: auto;
+  margin-bottom: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.35) transparent;
+`;
+
+export const MobileQuestionInner = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 `;
 
 export const StepSectionBlock = styled.div`
@@ -424,7 +467,9 @@ export const BrandQuickRow = styled.div`
   width: 100%;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    gap: 4px;
+    /* Mobile shows every brand with an image (9 logos): 3x3 grid. */
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
 `;
 
@@ -840,3 +885,32 @@ export const WhatsappToggleRow = styled.label`
   }
 `;
 
+
+/* Mobile wizard progress (replaces the 1-5 stepper at <=640px) */
+export const MobileProgressWrap = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+`;
+
+export const MobileProgressLabel = styled.span`
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.inkInverse};
+`;
+
+export const MobileProgressTrack = styled.div`
+  height: 6px;
+  border-radius: 999px;
+  background-color: rgba(244, 248, 252, 0.14);
+  overflow: hidden;
+`;
+
+export const MobileProgressFill = styled.div<{ $percent: number }>`
+  height: 100%;
+  width: ${({ $percent }) => `${$percent}%`};
+  border-radius: 999px;
+  background-color: ${({ theme }) => theme.colors.accentCyan};
+  transition: width ${({ theme }) => theme.transitions.smooth};
+`;

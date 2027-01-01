@@ -96,7 +96,7 @@ export function AirWaves({ targetPercentX, active }: AirWavesProps) {
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const target = width <= 1024 ? 20 : 34;
+      const target = width <= 640 ? 14 : width <= 1024 ? 20 : 34;
       if (particles.length > target) {
         particles.length = target;
       } else {
@@ -104,31 +104,30 @@ export function AirWaves({ targetPercentX, active }: AirWavesProps) {
       }
     };
 
-    /** Point along a particle's path at progress t (0 = vent, 1 = floor). */
-    const pathPoint = (p: WaveParticle, t: number) => {
-      const ventY = height * (width <= 1024 ? 0.34 : 0.42);
-      const startX = width / 2 + p.seedX * width * 0.27;
-      const endX =
-        (currentTargetX / 100) * width + p.seedEndX * width * 0.06;
-      const x = startX + (endX - startX) * t;
-      const y = ventY + (height * 0.99 - ventY) * t;
-      // Sideways sine sway grows as the air travels: the "ondinha".
-      const sway = Math.sin(t * Math.PI * 3 + p.phase) * p.amplitude * t;
-      return { x: x + sway, y };
-    };
-
     const drawParticle = (p: WaveParticle, globalAlpha: number) => {
       const tail = Math.max(0, p.progress - 0.16);
       const fade = Math.sin(Math.min(1, p.progress) * Math.PI);
       const alpha = p.alpha * fade * globalAlpha;
       if (alpha < 0.01) return;
+      // Inlined path math: no per-point object allocations per frame.
+      // Desktop: particle area top lowered (+64px from the original
+      // origin); floorY below stays at 0.99 — span compresses from the
+      // top, bottom limit unchanged, per owner feedback.
+      const ventY =
+        width <= 1024 ? height * 0.34 : height * 0.42 + 64;
+      const startX = width / 2 + p.seedX * width * 0.27;
+      const endX =
+        (currentTargetX / 100) * width + p.seedEndX * width * 0.06;
+      const floorY = height * 0.99;
       ctx.beginPath();
       const steps = 10;
       for (let i = 0; i <= steps; i += 1) {
         const t = tail + ((p.progress - tail) * i) / steps;
-        const point = pathPoint(p, t);
-        if (i === 0) ctx.moveTo(point.x, point.y);
-        else ctx.lineTo(point.x, point.y);
+        const sway = Math.sin(t * Math.PI * 3 + p.phase) * p.amplitude * t;
+        const x = startX + (endX - startX) * t + sway;
+        const y = ventY + (floorY - ventY) * t;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
       }
       ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(3)})`;
       ctx.stroke();
@@ -147,12 +146,13 @@ export function AirWaves({ targetPercentX, active }: AirWavesProps) {
       drawFrame();
     };
 
-    const FRAME_INTERVAL_MS = 1000 / 30;
     const animate = (time: number) => {
       if (!running) return;
       rafId = window.requestAnimationFrame(animate);
       const elapsed = time - lastFrameTime;
-      if (elapsed < FRAME_INTERVAL_MS) return;
+      // Phones: 15fps (measured hero budget, see AirConditioner3D).
+      const frameIntervalMs = width <= 640 ? 1000 / 15 : 1000 / 30;
+      if (elapsed < frameIntervalMs) return;
       const delta = Math.min(elapsed / 1000, 0.1);
       lastFrameTime = time;
 

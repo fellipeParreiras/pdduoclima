@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,7 +32,11 @@ import {
 } from '../scripts';
 import type { EquipmentTypeOption, QuoteFormState } from '../types/quote';
 import { AirflowBackground } from './AirflowBackground';
-import { BrandEmblem, QUICK_SELECT_BRANDS } from './BrandLogos';
+import {
+  BrandEmblem,
+  HERO_MARQUEE_BRANDS,
+  QUICK_SELECT_BRANDS,
+} from './BrandLogos';
 import { LocationMapPicker } from './LocationMapPicker';
 import {
   AutocompleteList,
@@ -77,6 +90,12 @@ import {
   UnitSuffix,
   WhatsAppConfirmAnchor,
   WhatsappToggleRow,
+  MobileProgressFill,
+  MobileProgressLabel,
+  MobileProgressTrack,
+  MobileProgressWrap,
+  MobileQuestionBlock,
+  MobileQuestionInner,
 } from './QuoteSection.styles';
 
 const STORAGE_KEY = 'pdduoclima_quote_draft_v1';
@@ -110,6 +129,13 @@ function loadSavedDraft(): QuoteFormState {
 export function QuoteSection() {
   const [formState, setFormState] = useState<QuoteFormState>(loadSavedDraft);
   const [currentStep, setCurrentStep] = useState<number>(0);
+  const [isMobile, setIsMobile] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 640px)').matches
+  );
+  const [mobileIndex, setMobileIndex] = useState<number>(0);
   const [highestVisited, setHighestVisited] = useState<number>(0);
   const [stepError, setStepError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -169,48 +195,1486 @@ export function QuoteSection() {
   const effectiveHasEquipment: 'sim' | 'nao' | '' =
     shouldShowHasEquipmentQuestion ? formState.equipment.hasEquipment : 'sim';
 
+
+  const serviceLabel =
+    SERVICE_TYPE_OPTIONS.find((opt) => opt.id === formState.serviceType)
+      ?.label ?? 'Não selecionado';
+  const serviceLocationLabel =
+    SERVICE_LOCATION_OPTIONS.find(
+      (opt) => opt.id === formState.serviceLocation
+    )?.label ?? '';
+
   const goToStep = (targetStep: number) => {
     setStepError(null);
     setCurrentStep(targetStep);
     setHighestVisited((prev) => Math.max(prev, targetStep));
   };
 
-  const validateAndAdvance = () => {
-    if (currentStep === 0) {
-      if (!formState.serviceType) {
-        setStepError('Selecione qual serviço você precisa para continuar.');
-        return;
+  // Summary "Editar" buttons: desktop jumps to the step, mobile jumps to
+  // the first visible block of that step.
+  const editarEtapa = (etapa: number) => {
+    setStepError(null);
+    if (isMobile) {
+      const idx = QUOTE_BLOCKS.filter(
+        (b) => !b.visivel || b.visivel()
+      ).findIndex((b) => b.etapa === etapa);
+      if (idx >= 0) setMobileIndex(idx);
+    } else {
+      goToStep(etapa);
+    }
+  };
+
+  // ---- Quote blocks -----------------------------------------------------
+  // Each question is an independent block. Desktop groups blocks into the
+  // original 5 steps (FLUXO_DESKTOP, same wrappers/order as before);
+  // mobile shows one block per screen (FLUXO_MOBILE) with a progress bar.
+  const BlocoOnde = (): ReactNode => (
+  <StepSectionBlock>
+    <QuestionTitle>Onde será realizado o serviço?</QuestionTitle>
+    <SliderTrack role="radiogroup" aria-label="Onde será realizado o serviço?">
+      <SliderThumb $index={serviceLocationIndex} />
+      {SERVICE_LOCATION_OPTIONS.map((option) => (
+        <SliderOptionButton
+          key={option.id}
+          type="button"
+          role="radio"
+          aria-checked={formState.serviceLocation === option.id}
+          $active={formState.serviceLocation === option.id}
+          onClick={() =>
+            setFormState((prev) => ({
+              ...prev,
+              serviceLocation: option.id,
+            }))
+          }
+        >
+          {option.label}
+        </SliderOptionButton>
+      ))}
+    </SliderTrack>
+  </StepSectionBlock>
+  );
+  const BlocoLocalizacao = (): ReactNode => (
+    <>
+    <QuestionTitle>Localização do atendimento</QuestionTitle>
+    <LocationMapPicker
+      location={formState.location}
+      onChange={(nextLoc) =>
+        setFormState((prev) => ({ ...prev, location: nextLoc }))
       }
-      if (
+    />
+    </>
+  );
+  const BlocoServico = (): ReactNode => (
+    <>
+    <QuestionTitle>Qual serviço você precisa?</QuestionTitle>
+    <ServiceGrid role="radiogroup" aria-label="Qual serviço você precisa?">
+      {SERVICE_TYPE_OPTIONS.map((opt) => {
+        const selected = formState.serviceType === opt.id;
+        return (
+          <OptionCardButton
+            key={opt.id}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            $selected={selected}
+            onClick={() => {
+              setStepError(null);
+              setFormState((prev) => ({
+                ...prev,
+                serviceType: opt.id,
+              }));
+            }}
+          >
+            <span>{opt.label}</span>
+            {selected && <Check size={16} />}
+          </OptionCardButton>
+        );
+      })}
+    </ServiceGrid>
+
+    {formState.serviceType === 'outro' && (
+      <FieldLabel>
+        <span>Descreva brevemente o serviço desejado</span>
+        <DarkInput
+          type="text"
+          value={formState.otherServiceDescription}
+          onChange={(e) =>
+            setFormState((prev) => ({
+              ...prev,
+              otherServiceDescription: e.target.value,
+            }))
+          }
+          placeholder="Ex: remanejamento de tubulação, troca de dreno..."
+        />
+      </FieldLabel>
+    )}
+    </>
+  );
+  const BlocoJaPossui = (): ReactNode => (
+    <StepSectionBlock>
+      <QuestionTitle>
+        Você já possui um aparelho de ar-condicionado?
+      </QuestionTitle>
+      <ChoiceRow>
+        {[
+          { id: 'sim', label: 'Sim, já possuo' },
+          { id: 'nao', label: 'Ainda não possuo' },
+        ].map((item) => (
+          <ChoiceButton
+            key={item.id}
+            type="button"
+            $selected={formState.equipment.hasEquipment === item.id}
+            onClick={() =>
+              setFormState((prev) => ({
+                ...prev,
+                equipment: {
+                  ...prev.equipment,
+                  hasEquipment: item.id as 'sim' | 'nao',
+                },
+              }))
+            }
+          >
+            {item.label}
+          </ChoiceButton>
+        ))}
+      </ChoiceRow>
+      <PastelHelperText
+        $visible={
+          formState.equipment.hasEquipment === 'sim' ||
+          formState.equipment.hasEquipment === 'nao'
+        }
+        aria-live="polite"
+      >
+        {formState.equipment.hasEquipment === 'sim'
+          ? 'Ótimo! Vamos instalar seu equipamento conforme o manual do fabricante.'
+          : formState.equipment.hasEquipment === 'nao'
+            ? 'Sem problemas! Vamos lhe indicar um equipamento adequado para a sua realidade.'
+            : ''}
+      </PastelHelperText>
+    </StepSectionBlock>
+  );
+  const BlocoTipoEquipamento = (): ReactNode =>
+    shouldShowHasEquipmentQuestion ? (
+      <ConditionalGroupDivider>
+        <QuestionTitle>Qual é o tipo de equipamento?</QuestionTitle>
+        <ChoiceRow>
+          {EQUIPMENT_TYPE_OPTIONS.map((typeOption) => (
+            <ChoiceButton
+              key={typeOption}
+              type="button"
+              $selected={
+                formState.equipment.equipmentType === typeOption
+              }
+              onClick={() =>
+                setFormState((prev) => ({
+                  ...prev,
+                  equipment: {
+                    ...prev.equipment,
+                    equipmentType: typeOption as EquipmentTypeOption,
+                  },
+                }))
+              }
+            >
+              {typeOption}
+            </ChoiceButton>
+          ))}
+        </ChoiceRow>
+        <PastelHelperText
+          $visible={formState.equipment.equipmentType === 'Não sei'}
+          aria-live="polite"
+        >
+          Vamos identificar o tipo do seu equipamento.
+        </PastelHelperText>
+      </ConditionalGroupDivider>
+    ) : (
+      <StepSectionBlock>
+        <QuestionTitle>Qual é o tipo de equipamento?</QuestionTitle>
+        <ChoiceRow>
+          {EQUIPMENT_TYPE_OPTIONS.map((typeOption) => (
+            <ChoiceButton
+              key={typeOption}
+              type="button"
+              $selected={
+                formState.equipment.equipmentType === typeOption
+              }
+              onClick={() =>
+                setFormState((prev) => ({
+                  ...prev,
+                  equipment: {
+                    ...prev.equipment,
+                    equipmentType: typeOption as EquipmentTypeOption,
+                  },
+                }))
+              }
+            >
+              {typeOption}
+            </ChoiceButton>
+          ))}
+        </ChoiceRow>
+        <PastelHelperText
+          $visible={formState.equipment.equipmentType === 'Não sei'}
+          aria-live="polite"
+        >
+          Vamos identificar o tipo do seu equipamento.
+        </PastelHelperText>
+      </StepSectionBlock>
+    );
+  const BlocoMarcaModelo = (): ReactNode => (
+    <FieldLabel>
+      {isMobile ? (
+        <QuestionTitle>Qual é a marca e o modelo? (opcional)</QuestionTitle>
+      ) : (
+        <span>Qual é a marca e o modelo? (opcional)</span>
+      )}
+      <AutocompleteWrapper>
+        <DarkInput
+          ref={brandInputRef}
+          type="text"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={brandMenuOpen && brandSuggestions.length > 0}
+          value={formState.equipment.brandModel}
+          onFocus={() => {
+            if (suppressBrandMenuRef.current) {
+              suppressBrandMenuRef.current = false;
+              return;
+            }
+            setBrandMenuOpen(true);
+            setBrandHighlightIndex(0);
+          }}
+          onBlur={() => {
+            window.setTimeout(() => setBrandMenuOpen(false), 140);
+          }}
+          onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
+            if (!brandMenuOpen || brandSuggestions.length === 0) return;
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setBrandHighlightIndex((prev) =>
+                (prev + 1) % brandSuggestions.length
+              );
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setBrandHighlightIndex((prev) =>
+                (prev - 1 + brandSuggestions.length) %
+                brandSuggestions.length
+              );
+            } else if (e.key === 'Enter') {
+              const picked = brandSuggestions[brandHighlightIndex];
+              if (picked) {
+                e.preventDefault();
+                setFormState((prev) => ({
+                  ...prev,
+                  equipment: {
+                    ...prev.equipment,
+                    brandModel: picked,
+                  },
+                }));
+                setBrandMenuOpen(false);
+              }
+            } else if (e.key === 'Escape') {
+              setBrandMenuOpen(false);
+            }
+          }}
+          onChange={(e) => {
+            setBrandMenuOpen(true);
+            setBrandHighlightIndex(0);
+            setFormState((prev) => ({
+              ...prev,
+              equipment: {
+                ...prev.equipment,
+                brandModel: e.target.value,
+              },
+            }));
+          }}
+          placeholder="Ex: LG Dual Inverter, Samsung..."
+        />
+
+        {brandMenuOpen && brandSuggestions.length > 0 && (
+          <AutocompleteList role="listbox" aria-label="Sugestões de marcas">
+            {brandSuggestions.map((suggestion, idx) => (
+              <li key={suggestion}>
+                <AutocompleteOptionButton
+                  type="button"
+                  role="option"
+                  aria-selected={idx === brandHighlightIndex}
+                  $highlighted={idx === brandHighlightIndex}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setFormState((prev) => ({
+                      ...prev,
+                      equipment: {
+                        ...prev.equipment,
+                        brandModel: suggestion,
+                      },
+                    }));
+                    setBrandMenuOpen(false);
+                  }}
+                >
+                  {suggestion}
+                </AutocompleteOptionButton>
+              </li>
+            ))}
+          </AutocompleteList>
+        )}
+      </AutocompleteWrapper>
+
+      <BrandQuickRow role="group" aria-label="Marcas rápidas">
+        {(isMobile
+          ? HERO_MARQUEE_BRANDS.map((brand) => ({ brand, label: brand }))
+          : QUICK_SELECT_BRANDS
+        ).map(({ brand, label }) => {
+          const normalizedValue =
+            formState.equipment.brandModel.trim().toLowerCase();
+          const isSelected =
+            normalizedValue === brand.toLowerCase() ||
+            normalizedValue.startsWith(`${brand.toLowerCase()} `);
+
+          return (
+            <BrandQuickButton
+              key={brand}
+              type="button"
+              $selected={isSelected}
+              aria-label={label}
+              title={label}
+              onClick={() => {
+                const nextValue =
+                  normalizedValue === brand.toLowerCase()
+                    ? ''
+                    : `${brand} `;
+                setBrandMenuOpen(false);
+                setFormState((prev) => ({
+                  ...prev,
+                  equipment: {
+                    ...prev.equipment,
+                    brandModel: nextValue,
+                  },
+                }));
+                if (nextValue) {
+                  suppressBrandMenuRef.current = true;
+                  brandInputRef.current?.focus();
+                }
+              }}
+            >
+              <BrandEmblem brand={brand} compact />
+            </BrandQuickButton>
+          );
+        })}
+      </BrandQuickRow>
+    </FieldLabel>
+  );
+  const BlocoQuantidade = (): ReactNode => (
+    <FieldLabel>
+      {isMobile ? (
+        <QuestionTitle>
+          Quantos aparelhos precisam de atendimento?
+        </QuestionTitle>
+      ) : (
+        <span>Quantos aparelhos precisam de atendimento?</span>
+      )}
+      <DarkInput
+        type="number"
+        min={1}
+        max={200}
+        value={formState.equipment.quantity}
+        onChange={(e) =>
+          setFormState((prev) => ({
+            ...prev,
+            equipment: {
+              ...prev.equipment,
+              quantity: e.target.value,
+            },
+          }))
+        }
+        placeholder="1"
+      />
+    </FieldLabel>
+  );
+  const BlocoBtus = (): ReactNode => (
+  <StepSectionBlock>
+    <QuestionTitle>
+      Qual é a capacidade (BTUs)? (se não souber, tudo bem)
+    </QuestionTitle>
+    <ChoiceRow>
+      {BTU_SUGGESTIONS.map((btu) => (
+        <ChoiceButton
+          key={btu}
+          type="button"
+          $selected={formState.equipment.btus === btu}
+          onClick={() =>
+            setFormState((prev) => ({
+              ...prev,
+              equipment: { ...prev.equipment, btus: btu },
+            }))
+          }
+        >
+          {btu}
+        </ChoiceButton>
+      ))}
+    </ChoiceRow>
+
+    {formState.equipment.btus === 'Outro' && (
+      <UnitInputGroup $compact>
+        <DarkInput
+          type="number"
+          min={1000}
+          step={500}
+          value={formState.equipment.customBtus}
+          onChange={(e) =>
+            setFormState((prev) => ({
+              ...prev,
+              equipment: {
+                ...prev.equipment,
+                customBtus: e.target.value,
+              },
+            }))
+          }
+          placeholder="Ex: 36000"
+          aria-label="Capacidade personalizada em BTUs"
+        />
+        <UnitSuffix>BTUs</UnitSuffix>
+      </UnitInputGroup>
+    )}
+  </StepSectionBlock>
+  );
+  const BlocoInstalacaoAmbientes = (): ReactNode => (
+    <>
+      <QuestionTitle>
+        Detalhes para instalação ou projeto
+      </QuestionTitle>
+      <TwoColFields>
+        <FieldLabel>
+          <span>Quantos ambientes precisam de climatização?</span>
+          <DarkInput
+            type="number"
+            min={1}
+            value={formState.additional.environmentsCount}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  environmentsCount: e.target.value,
+                },
+              }))
+            }
+            placeholder="Ex: 2"
+          />
+        </FieldLabel>
+
+        <FieldLabel>
+          <span>Qual é a área aproximada do(s) cômodo(s)?</span>
+          <UnitInputGroup>
+            <DarkInput
+              type="number"
+              min={1}
+              step="any"
+              disabled={formState.additional.areaUnknown}
+              value={
+                formState.additional.areaUnknown
+                  ? ''
+                  : formState.additional.areaSqm
+              }
+              onChange={(e) =>
+                setFormState((prev) => ({
+                  ...prev,
+                  additional: {
+                    ...prev.additional,
+                    areaSqm: e.target.value,
+                  },
+                }))
+              }
+              placeholder={
+                formState.additional.areaUnknown
+                  ? 'Não sei'
+                  : 'Ex: 25'
+              }
+            />
+            <UnitSuffix>m²</UnitSuffix>
+          </UnitInputGroup>
+          <InlineCheckboxLabel>
+            <input
+              type="checkbox"
+              checked={formState.additional.areaUnknown}
+              onChange={(e) =>
+                setFormState((prev) => ({
+                  ...prev,
+                  additional: {
+                    ...prev.additional,
+                    areaUnknown: e.target.checked,
+                    areaSqm: e.target.checked
+                      ? ''
+                      : prev.additional.areaSqm,
+                  },
+                }))
+              }
+            />
+            <span>Não sei</span>
+          </InlineCheckboxLabel>
+        </FieldLabel>
+      </TwoColFields>
+    </>
+  );
+  const BlocoInfraestrutura = (): ReactNode => (
+      <StepSectionBlock>
+        <QuestionTitle>
+          Já existe infraestrutura para instalação (tubulação/ponto elétrico)?
+        </QuestionTitle>
+        <ChoiceRow>
+          {[
+            { id: 'nao_sei', label: 'Não sei' },
+            { id: 'sim', label: 'Sim, já existe' },
+            { id: 'nao', label: 'Não existe' },
+          ].map((opt) => (
+            <ChoiceButton
+              key={opt.id}
+              type="button"
+              $selected={
+                formState.additional.hasInfrastructure === opt.id
+              }
+              onClick={() =>
+                setFormState((prev) => ({
+                  ...prev,
+                  additional: {
+                    ...prev.additional,
+                    hasInfrastructure: opt.id as
+                      | 'sim'
+                      | 'nao'
+                      | 'nao_sei',
+                  },
+                }))
+              }
+            >
+              {opt.label}
+            </ChoiceButton>
+          ))}
+        </ChoiceRow>
+      </StepSectionBlock>
+  );
+  const BlocoManutencaoStatus = (): ReactNode => (
+    <>
+      <QuestionTitle>
+        Detalhes sobre manutenção ou conserto
+      </QuestionTitle>
+
+      <StepSectionBlock>
+        <QuestionHint>O equipamento está funcionando?</QuestionHint>
+        <ChoiceRow>
+          {[
+            { id: 'sim', label: 'Sim, funcionando' },
+            { id: 'parcial', label: 'Funciona parcialmente' },
+            { id: 'nao', label: 'Não liga / não gela' },
+          ].map((opt) => (
+            <ChoiceButton
+              key={opt.id}
+              type="button"
+              $selected={formState.additional.isWorking === opt.id}
+              onClick={() =>
+                setFormState((prev) => ({
+                  ...prev,
+                  additional: {
+                    ...prev.additional,
+                    isWorking: opt.id as 'sim' | 'parcial' | 'nao',
+                  },
+                }))
+              }
+            >
+              {opt.label}
+            </ChoiceButton>
+          ))}
+        </ChoiceRow>
+      </StepSectionBlock>
+    </>
+  );
+  const BlocoManutencaoHistorico = (): ReactNode => (
+      <TwoColFields>
+        <FieldLabel>
+          <span>Qual problema apresenta?</span>
+          <DarkInput
+            type="text"
+            value={formState.additional.problemDescription}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  problemDescription: e.target.value,
+                },
+              }))
+            }
+            placeholder="Ex: pingando água, barulho, código de erro..."
+          />
+        </FieldLabel>
+
+        <FieldLabel>
+          <span>Quando foi realizada a última manutenção?</span>
+          <DarkInput
+            type="text"
+            value={formState.additional.lastMaintenance}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  lastMaintenance: e.target.value,
+                },
+              }))
+            }
+            placeholder="Ex: há 6 meses, nunca fez, não lembro"
+          />
+        </FieldLabel>
+      </TwoColFields>
+  );
+  const BlocoEmpresaDados = (): ReactNode => (
+    <>
+      <QuestionTitle>Informações da empresa</QuestionTitle>
+      <TwoColFields>
+        <FieldLabel>
+          <span>Qual é o nome da empresa?</span>
+          <DarkInput
+            type="text"
+            value={formState.additional.companyName}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  companyName: e.target.value,
+                },
+              }))
+            }
+            placeholder="Nome fantasia ou razão social"
+          />
+        </FieldLabel>
+
+        <FieldLabel>
+          <span>Qual é o segmento de atuação?</span>
+          <DarkInput
+            type="text"
+            value={formState.additional.businessSegment}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  businessSegment: e.target.value,
+                },
+              }))
+            }
+            placeholder="Ex: clínica, escritório, restaurante..."
+          />
+        </FieldLabel>
+      </TwoColFields>
+    </>
+  );
+  const BlocoEmpresaAreaContrato = (): ReactNode => (
+      <TwoColFields>
+        <FieldLabel>
+          <span>Qual é a área total aproximada (m²)?</span>
+          <DarkInput
+            type="text"
+            value={formState.additional.corporateAreaSqm}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  corporateAreaSqm: e.target.value,
+                },
+              }))
+            }
+            placeholder="Ex: 180 m²"
+          />
+        </FieldLabel>
+
+        <StepSectionBlock>
+          <QuestionHint>
+            Existe interesse em contrato recorrente de manutenção?
+          </QuestionHint>
+          <ChoiceRow>
+            {[
+              { id: 'sim', label: 'Sim' },
+              { id: 'nao', label: 'Não' },
+              { id: 'talvez', label: 'Quero avaliar' },
+            ].map((opt) => (
+              <ChoiceButton
+                key={opt.id}
+                type="button"
+                $selected={
+                  formState.additional.recurringContractInterest ===
+                  opt.id
+                }
+                onClick={() =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    additional: {
+                      ...prev.additional,
+                      recurringContractInterest: opt.id as
+                        | 'sim'
+                        | 'nao'
+                        | 'talvez',
+                    },
+                  }))
+                }
+              >
+                {opt.label}
+              </ChoiceButton>
+            ))}
+          </ChoiceRow>
+        </StepSectionBlock>
+      </TwoColFields>
+  );
+  const BlocoEnvioDados = (): ReactNode => (
+    <>
+      <QuestionTitle>
+        Envio do equipamento para reparo
+      </QuestionTitle>
+      <TwoColFields>
+        <FieldLabel>
+          <span>Qual é o problema apresentado?</span>
+          <DarkInput
+            type="text"
+            value={formState.additional.shippingProblem}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  shippingProblem: e.target.value,
+                },
+              }))
+            }
+            placeholder="Descreva o defeito observado"
+          />
+        </FieldLabel>
+
+        <FieldLabel>
+          <span>Qual é a cidade de origem?</span>
+          <DarkInput
+            type="text"
+            value={formState.additional.originCity}
+            onChange={(e) =>
+              setFormState((prev) => ({
+                ...prev,
+                additional: {
+                  ...prev.additional,
+                  originCity: e.target.value,
+                },
+              }))
+            }
+            placeholder="Ex: Belo Horizonte - MG"
+          />
+        </FieldLabel>
+      </TwoColFields>
+    </>
+  );
+  const BlocoEnvioTransporte = (): ReactNode => (
+      <StepSectionBlock>
+        {isMobile ? (
+          <QuestionTitle>
+            O equipamento pode ser transportado até a empresa?
+          </QuestionTitle>
+        ) : (
+          <QuestionHint>
+            O equipamento pode ser transportado até a empresa?
+          </QuestionHint>
+        )}
+        <ChoiceRow>
+          {[
+            { id: 'sim', label: 'Sim, posso levar/enviar' },
+            { id: 'nao', label: 'Preciso de retirada' },
+          ].map((opt) => (
+            <ChoiceButton
+              key={opt.id}
+              type="button"
+              $selected={
+                formState.additional.canTransportToCompany ===
+                opt.id
+              }
+              onClick={() =>
+                setFormState((prev) => ({
+                  ...prev,
+                  additional: {
+                    ...prev.additional,
+                    canTransportToCompany: opt.id as 'sim' | 'nao',
+                  },
+                }))
+              }
+            >
+              {opt.label}
+            </ChoiceButton>
+          ))}
+        </ChoiceRow>
+      </StepSectionBlock>
+  );
+  const BlocoObservacoes = (): ReactNode => (
+    <StepSectionBlock>
+      <QuestionTitle>
+        Descrição adicional ou observações (opcional)
+      </QuestionTitle>
+      <DarkTextArea
+        aria-label="Descrição adicional ou observações (opcional)"
+        value={formState.additional.extraNotes}
+        onChange={(e) =>
+          setFormState((prev) => ({
+            ...prev,
+            additional: {
+              ...prev.additional,
+              extraNotes: e.target.value,
+            },
+          }))
+        }
+        placeholder="Altura da parede, acesso ao local, horário do condomínio ou outros detalhes úteis"
+      />
+    </StepSectionBlock>
+  );
+  const BlocoContatoDados = (): ReactNode => (
+  <StepSectionBlock>
+    <QuestionTitle>Seus dados para contato</QuestionTitle>
+    <TwoColFields>
+      <FieldLabel>
+        <span>Nome completo *</span>
+        <DarkInput
+          type="text"
+          value={formState.contact.fullName}
+          onChange={(e) =>
+            setFormState((prev) => ({
+              ...prev,
+              contact: {
+                ...prev.contact,
+                fullName: e.target.value,
+              },
+            }))
+          }
+          placeholder="Seu nome completo"
+          required
+        />
+      </FieldLabel>
+
+      <FieldLabel>
+        <span>Telefone *</span>
+        <DarkInput
+          type="tel"
+          value={formState.contact.whatsapp}
+          onChange={(e) => {
+            const formatted = formatPhoneBr(e.target.value);
+            const landline = isBrazilianLandline(formatted);
+            setFormState((prev) => ({
+              ...prev,
+              contact: {
+                ...prev.contact,
+                whatsapp: formatted,
+                isWhatsapp: whatsappManuallyToggledRef.current
+                  ? prev.contact.isWhatsapp
+                  : !landline,
+              },
+            }));
+          }}
+          placeholder="(31) 99999-9999"
+          required
+        />
+        <WhatsappToggleRow>
+          <input
+            type="checkbox"
+            checked={formState.contact.isWhatsapp}
+            onChange={(e) => {
+              whatsappManuallyToggledRef.current = true;
+              setFormState((prev) => ({
+                ...prev,
+                contact: {
+                  ...prev.contact,
+                  isWhatsapp: e.target.checked,
+                },
+              }));
+            }}
+          />
+          <MessageCircle size={15} strokeWidth={2.2} />
+          <span>É Whatsapp?</span>
+        </WhatsappToggleRow>
+      </FieldLabel>
+    </TwoColFields>
+
+    <TwoColFields>
+      <FieldLabel>
+        <span>E-mail (opcional)</span>
+        <DarkInput
+          type="email"
+          value={formState.contact.email}
+          onChange={(e) =>
+            setFormState((prev) => ({
+              ...prev,
+              contact: {
+                ...prev.contact,
+                email: e.target.value,
+              },
+            }))
+          }
+          placeholder="voce@email.com"
+        />
+      </FieldLabel>
+
+      <FieldLabel>
+        <span>Melhor horário para contato</span>
+        <DarkSelect
+          value={formState.contact.bestContactTime}
+          onChange={(e) =>
+            setFormState((prev) => ({
+              ...prev,
+              contact: {
+                ...prev.contact,
+                bestContactTime: e.target.value,
+              },
+            }))
+          }
+        >
+          <option value="">Qualquer horário comercial</option>
+          <option value="Manhã (08h às 12h)">
+            Manhã (08h às 12h)
+          </option>
+          <option value="Tarde (12h às 18h)">
+            Tarde (12h às 18h)
+          </option>
+          <option value="Após as 18h">Após as 18h</option>
+        </DarkSelect>
+      </FieldLabel>
+    </TwoColFields>
+  </StepSectionBlock>
+  );
+  const BlocoQuando = (): ReactNode => (
+    <>
+    <QuestionTitle>
+      Quando pretende realizar o serviço?
+    </QuestionTitle>
+    <ChoiceRow>
+      {DESIRED_TIMING_OPTIONS.map((timing) => (
+        <ChoiceButton
+          key={timing}
+          type="button"
+          $selected={formState.contact.desiredTiming === timing}
+          onClick={() =>
+            setFormState((prev) => ({
+              ...prev,
+              contact: {
+                ...prev.contact,
+                desiredTiming: timing,
+              },
+            }))
+          }
+        >
+          {timing}
+        </ChoiceButton>
+      ))}
+    </ChoiceRow>
+    </>
+  );
+  const BlocoResumoLocal = (): ReactNode => (
+  <SummaryBlock>
+    <SummaryBlockHeader>
+      <SummaryBlockTitle>1. Local e Serviço</SummaryBlockTitle>
+      <EditStepButton
+        type="button"
+        onClick={() => editarEtapa(0)}
+      >
+        <Edit3 size={13} />
+        <span>Editar</span>
+      </EditStepButton>
+    </SummaryBlockHeader>
+    <SummaryLine>
+      <span>Onde será realizado: </span>
+      {serviceLocationLabel}
+    </SummaryLine>
+    <SummaryLine>
+      <span>Serviço: </span>
+      {serviceLabel}
+      {formState.serviceType === 'outro' &&
+      formState.otherServiceDescription
+        ? ` — ${formState.otherServiceDescription}`
+        : ''}
+    </SummaryLine>
+    <SummaryLine>
+      <span>Endereço / CEP: </span>
+      {formState.location.formattedAddress ||
+        formState.location.searchQuery ||
+        'Não informado'}
+    </SummaryLine>
+  </SummaryBlock>
+  );
+  const BlocoResumoEquipamento = (): ReactNode => (
+  <SummaryBlock>
+    <SummaryBlockHeader>
+      <SummaryBlockTitle>2. Equipamento</SummaryBlockTitle>
+      <EditStepButton
+        type="button"
+        onClick={() => editarEtapa(1)}
+      >
+        <Edit3 size={13} />
+        <span>Editar</span>
+      </EditStepButton>
+    </SummaryBlockHeader>
+    <SummaryLine>
+      <span>Já possui aparelho: </span>
+      {effectiveHasEquipment === 'sim'
+        ? 'Sim'
+        : effectiveHasEquipment === 'nao'
+          ? 'Não'
+          : 'Não informado'}
+    </SummaryLine>
+    <SummaryLine>
+      <span>Tipo / Capacidade / Qtd: </span>
+      {effectiveHasEquipment === 'nao'
+        ? 'A definir'
+        : formState.equipment.equipmentType || 'Não informado'}{' '}
+      ·{' '}
+      {formState.equipment.btus === 'Outro'
+        ? formState.equipment.customBtus
+          ? `${formState.equipment.customBtus} BTUs`
+          : 'Outro (não informado)'
+        : formState.equipment.btus || 'BTUs não informados'}{' '}
+      · {formState.equipment.quantity || '1'} un.
+    </SummaryLine>
+    {formState.equipment.brandModel && (
+      <SummaryLine>
+        <span>Marca/Modelo: </span>
+        {formState.equipment.brandModel}
+      </SummaryLine>
+    )}
+  </SummaryBlock>
+  );
+  const BlocoResumoDetalhes = (): ReactNode => (
+  <SummaryBlock>
+    <SummaryBlockHeader>
+      <SummaryBlockTitle>3. Detalhes Adicionais</SummaryBlockTitle>
+      <EditStepButton
+        type="button"
+        onClick={() => editarEtapa(2)}
+      >
+        <Edit3 size={13} />
+        <span>Editar</span>
+      </EditStepButton>
+    </SummaryBlockHeader>
+    {isCorporate && formState.additional.companyName && (
+      <SummaryLine>
+        <span>Empresa: </span>
+        {formState.additional.companyName}
+      </SummaryLine>
+    )}
+    {isInstallOrProject &&
+      (formState.additional.environmentsCount ||
+        formState.additional.areaSqm ||
+        formState.additional.areaUnknown) && (
+        <SummaryLine>
+          <span>Ambientes / Área: </span>
+          {formState.additional.environmentsCount || '—'} amb. ·{' '}
+          {formState.additional.areaUnknown
+            ? 'Área não informada'
+            : formState.additional.areaSqm
+              ? `${formState.additional.areaSqm} m²`
+              : 'm² não informado'}
+        </SummaryLine>
+      )}
+    {isMaintenanceOrRepair &&
+      formState.additional.problemDescription && (
+        <SummaryLine>
+          <span>Problema informado: </span>
+          {formState.additional.problemDescription}
+        </SummaryLine>
+      )}
+    {isShipping && formState.additional.originCity && (
+      <SummaryLine>
+        <span>Cidade de origem: </span>
+        {formState.additional.originCity}
+      </SummaryLine>
+    )}
+    <SummaryLine>
+      <span>Observações: </span>
+      {formState.additional.extraNotes || 'Nenhuma observação'}
+    </SummaryLine>
+  </SummaryBlock>
+  );
+  const BlocoResumoContato = (): ReactNode => (
+  <SummaryBlock>
+    <SummaryBlockHeader>
+      <SummaryBlockTitle>4. Contato</SummaryBlockTitle>
+      <EditStepButton
+        type="button"
+        onClick={() => editarEtapa(3)}
+      >
+        <Edit3 size={13} />
+        <span>Editar</span>
+      </EditStepButton>
+    </SummaryBlockHeader>
+    <SummaryLine>
+      <span>Nome: </span>
+      {formState.contact.fullName}
+    </SummaryLine>
+    <SummaryLine>
+      <span>Telefone: </span>
+      {formState.contact.whatsapp}
+      {formState.contact.isWhatsapp ? ' (WhatsApp)' : ''}
+      {formState.contact.email
+        ? ` · ${formState.contact.email}`
+        : ''}
+    </SummaryLine>
+    <SummaryLine>
+      <span>Prazo / Horário: </span>
+      {formState.contact.desiredTiming || 'A combinar'} ·{' '}
+      {formState.contact.bestContactTime || 'Horário comercial'}
+    </SummaryLine>
+  </SummaryBlock>
+  );
+
+  interface QuoteBlock {
+    id: string;
+    titulo: string;
+    etapa: number;
+    componente: () => ReactNode;
+    visivel?: () => boolean;
+    validar?: () => string | null;
+  }
+
+  const QUOTE_BLOCKS: QuoteBlock[] = [
+    { id: 'onde', titulo: 'Onde será realizado o serviço?', etapa: 0, componente: BlocoOnde },
+    {
+      id: 'localizacao',
+      titulo: 'Localização do atendimento',
+      etapa: 0,
+      componente: BlocoLocalizacao,
+      validar: () =>
         formState.serviceLocation !== 'envio' &&
         !formState.location.searchQuery.trim() &&
         !formState.location.mapConfirmed
-      ) {
-        setStepError('Informe seu endereço ou CEP para prosseguir.');
+          ? 'Informe seu endereço ou CEP para prosseguir.'
+          : null,
+    },
+    {
+      id: 'servico',
+      titulo: 'Qual serviço você precisa?',
+      etapa: 0,
+      componente: BlocoServico,
+      validar: () =>
+        !formState.serviceType
+          ? 'Selecione qual serviço você precisa para continuar.'
+          : null,
+    },
+    {
+      id: 'ja-possui',
+      titulo: 'Você já possui um aparelho de ar-condicionado?',
+      etapa: 1,
+      componente: BlocoJaPossui,
+      visivel: () => shouldShowHasEquipmentQuestion,
+    },
+    {
+      id: 'tipo-equipamento',
+      titulo: 'Qual é o tipo de equipamento?',
+      etapa: 1,
+      componente: BlocoTipoEquipamento,
+      visivel: () => effectiveHasEquipment !== 'nao',
+    },
+    { id: 'marca-modelo', titulo: 'Qual é a marca e o modelo?', etapa: 1, componente: BlocoMarcaModelo },
+    { id: 'quantidade', titulo: 'Quantos aparelhos precisam de atendimento?', etapa: 1, componente: BlocoQuantidade },
+    { id: 'btus', titulo: 'Qual é a capacidade (BTUs)?', etapa: 1, componente: BlocoBtus },
+    {
+      id: 'instalacao-ambientes',
+      titulo: 'Detalhes para instalação ou projeto',
+      etapa: 2,
+      componente: BlocoInstalacaoAmbientes,
+      visivel: () => isInstallOrProject,
+    },
+    {
+      id: 'infraestrutura',
+      titulo: 'Já existe infraestrutura para instalação?',
+      etapa: 2,
+      componente: BlocoInfraestrutura,
+      visivel: () => isInstallOrProject,
+    },
+    {
+      id: 'manutencao-status',
+      titulo: 'Detalhes sobre manutenção ou conserto',
+      etapa: 2,
+      componente: BlocoManutencaoStatus,
+      visivel: () => isMaintenanceOrRepair,
+    },
+    {
+      id: 'manutencao-historico',
+      titulo: 'Problema e última manutenção',
+      etapa: 2,
+      componente: BlocoManutencaoHistorico,
+      visivel: () => isMaintenanceOrRepair,
+    },
+    {
+      id: 'empresa-dados',
+      titulo: 'Informações da empresa',
+      etapa: 2,
+      componente: BlocoEmpresaDados,
+      visivel: () => isCorporate,
+    },
+    {
+      id: 'empresa-area-contrato',
+      titulo: 'Área total e contrato recorrente',
+      etapa: 2,
+      componente: BlocoEmpresaAreaContrato,
+      visivel: () => isCorporate,
+    },
+    {
+      id: 'envio-dados',
+      titulo: 'Envio do equipamento para reparo',
+      etapa: 2,
+      componente: BlocoEnvioDados,
+      visivel: () => isShipping,
+    },
+    {
+      id: 'envio-transporte',
+      titulo: 'Transporte até a empresa',
+      etapa: 2,
+      componente: BlocoEnvioTransporte,
+      visivel: () => isShipping,
+    },
+    { id: 'observacoes', titulo: 'Descrição adicional ou observações', etapa: 2, componente: BlocoObservacoes },
+    {
+      id: 'contato-dados',
+      titulo: 'Seus dados para contato',
+      etapa: 3,
+      componente: BlocoContatoDados,
+      validar: () => {
+        if (formState.contact.fullName.trim().length < 2) {
+          return 'Por favor, informe seu nome completo.';
+        }
+        if (formState.contact.whatsapp.replace(/\D/g, '').length < 10) {
+          return 'Informe um número de telefone válido com DDD.';
+        }
+        if (
+          formState.contact.email.trim() &&
+          !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.contact.email.trim())
+        ) {
+          return 'O e-mail informado não parece válido.';
+        }
+        return null;
+      },
+    },
+    { id: 'quando', titulo: 'Quando pretende realizar o serviço?', etapa: 3, componente: BlocoQuando },
+    { id: 'resumo-local', titulo: 'Resumo: Local e Serviço', etapa: 4, componente: BlocoResumoLocal },
+    { id: 'resumo-equipamento', titulo: 'Resumo: Equipamento', etapa: 4, componente: BlocoResumoEquipamento },
+    { id: 'resumo-detalhes', titulo: 'Resumo: Detalhes Adicionais', etapa: 4, componente: BlocoResumoDetalhes },
+    { id: 'resumo-contato', titulo: 'Resumo: Contato', etapa: 4, componente: BlocoResumoContato },
+  ];
+
+  const blocoPorId = (id: string) => QUOTE_BLOCKS.find((b) => b.id === id);
+  const renderBloco = (id: string): ReactNode => {
+    const bloco = blocoPorId(id);
+    if (!bloco || (bloco.visivel && !bloco.visivel())) return null;
+    // Call the block as a plain function, not as a component: block
+    // functions are recreated every render, so <Componente /> would get a
+    // new type each time and React would remount the subtree, dropping
+    // input focus after every keystroke.
+    return <Fragment key={id}>{bloco.componente()}</Fragment>;
+  };
+
+  // Desktop flow: the original 5 steps, same grouping, wrappers and order.
+  const FLUXO_DESKTOP: {
+    label: string;
+    blocos: string[];
+    ordemValidacao: string[];
+    montar: () => ReactNode;
+  }[] = [
+    {
+      label: STEP_LABELS[0],
+      blocos: ['onde', 'localizacao', 'servico'],
+      // Original validation order: service first, then address.
+      ordemValidacao: ['servico', 'localizacao'],
+      montar: () => (
+        <>
+          {renderBloco('onde')}
+          <ConditionalGroupDivider>
+            {renderBloco('localizacao')}
+          </ConditionalGroupDivider>
+          <ConditionalGroupDivider>
+            {renderBloco('servico')}
+          </ConditionalGroupDivider>
+        </>
+      ),
+    },
+    {
+      label: STEP_LABELS[1],
+      blocos: ['ja-possui', 'tipo-equipamento', 'marca-modelo', 'quantidade', 'btus'],
+      ordemValidacao: [],
+      montar: () => (
+        <>
+          {renderBloco('ja-possui')}
+          {renderBloco('tipo-equipamento')}
+          <TwoColFields>
+            {renderBloco('marca-modelo')}
+            {renderBloco('quantidade')}
+          </TwoColFields>
+          {renderBloco('btus')}
+        </>
+      ),
+    },
+    {
+      label: STEP_LABELS[2],
+      blocos: [
+        'instalacao-ambientes',
+        'infraestrutura',
+        'manutencao-status',
+        'manutencao-historico',
+        'empresa-dados',
+        'empresa-area-contrato',
+        'envio-dados',
+        'envio-transporte',
+        'observacoes',
+      ],
+      ordemValidacao: [],
+      montar: () => (
+        <>
+          {isInstallOrProject && (
+            <StepSectionBlock>
+              {renderBloco('instalacao-ambientes')}
+              {renderBloco('infraestrutura')}
+            </StepSectionBlock>
+          )}
+          {isMaintenanceOrRepair && (
+            <ConditionalGroupDivider>
+              {renderBloco('manutencao-status')}
+              {renderBloco('manutencao-historico')}
+            </ConditionalGroupDivider>
+          )}
+          {isCorporate && (
+            <ConditionalGroupDivider>
+              {renderBloco('empresa-dados')}
+              {renderBloco('empresa-area-contrato')}
+            </ConditionalGroupDivider>
+          )}
+          {isShipping && (
+            <ConditionalGroupDivider>
+              {renderBloco('envio-dados')}
+              {renderBloco('envio-transporte')}
+            </ConditionalGroupDivider>
+          )}
+          <ConditionalGroupDivider>
+            {renderBloco('observacoes')}
+          </ConditionalGroupDivider>
+        </>
+      ),
+    },
+    {
+      label: STEP_LABELS[3],
+      blocos: ['contato-dados', 'quando'],
+      ordemValidacao: ['contato-dados'],
+      montar: () => (
+        <>
+          {renderBloco('contato-dados')}
+          <ConditionalGroupDivider>
+            {renderBloco('quando')}
+          </ConditionalGroupDivider>
+        </>
+      ),
+    },
+    {
+      label: STEP_LABELS[4],
+      blocos: ['resumo-local', 'resumo-equipamento', 'resumo-detalhes', 'resumo-contato'],
+      ordemValidacao: [],
+      montar: () => (
+        <SummaryGrid>
+          <QuestionTitle>
+            Confira os dados antes de solicitar seu orçamento
+          </QuestionTitle>
+          {renderBloco('resumo-local')}
+          {renderBloco('resumo-equipamento')}
+          {renderBloco('resumo-detalhes')}
+          {renderBloco('resumo-contato')}
+        </SummaryGrid>
+      ),
+    },
+  ];
+
+  // Mobile flow: one visible block per screen.
+  const blocosMobile = QUOTE_BLOCKS.filter((b) => !b.visivel || b.visivel());
+  const mobileIndexSeguro = Math.min(mobileIndex, blocosMobile.length - 1);
+  const blocoMobileAtual = blocosMobile[mobileIndexSeguro];
+  const isLastMobileBlock = mobileIndexSeguro >= blocosMobile.length - 1;
+
+  // Displayed progress only refreshes when the screen index changes.
+  // Selecting an option that reveals extra blocks grows the denominator
+  // immediately, which made the bar visibly regress; freezing the
+  // displayed values until the user advances hides that effect.
+  const [progressoExibido, setProgressoExibido] = useState<{
+    indice: number;
+    atual: number;
+    total: number;
+  } | null>(null);
+  if (!progressoExibido || progressoExibido.indice !== mobileIndexSeguro) {
+    setProgressoExibido({
+      indice: mobileIndexSeguro,
+      atual: mobileIndexSeguro + 1,
+      total: blocosMobile.length,
+    });
+  }
+  const progressoAtual = progressoExibido?.atual ?? mobileIndexSeguro + 1;
+  const progressoTotal = progressoExibido?.total ?? blocosMobile.length;
+
+  // Keep the mobile position valid when conditional blocks appear/vanish.
+  useEffect(() => {
+    if (mobileIndex > blocosMobile.length - 1) {
+      setMobileIndex(Math.max(0, blocosMobile.length - 1));
+    }
+  }, [mobileIndex, blocosMobile.length]);
+
+  // Track the mobile breakpoint; map the position across layouts so
+  // resizing/rotating does not lose the user's place.
+  const posicaoRef = useRef({ currentStep, mobileIndexSeguro });
+  posicaoRef.current = { currentStep, mobileIndexSeguro };
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 640px)');
+    const onChange = (event: MediaQueryListEvent) => {
+      const { currentStep: etapa, mobileIndexSeguro: idx } = posicaoRef.current;
+      if (event.matches) {
+        const visiveis = QUOTE_BLOCKS.filter((b) => !b.visivel || b.visivel());
+        const destino = visiveis.findIndex((b) => b.etapa === etapa);
+        if (destino >= 0) setMobileIndex(destino);
+      } else {
+        const visiveis = QUOTE_BLOCKS.filter((b) => !b.visivel || b.visivel());
+        const bloco = visiveis[Math.min(idx, visiveis.length - 1)];
+        if (bloco) {
+          setCurrentStep(bloco.etapa);
+          setHighestVisited((prev) => Math.max(prev, bloco.etapa));
+        }
+      }
+      setIsMobile(event.matches);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const validateAndAdvance = () => {
+    if (isMobile) {
+      const erro = blocoMobileAtual?.validar?.() ?? null;
+      if (erro) {
+        setStepError(erro);
+        return;
+      }
+      setStepError(null);
+      setMobileIndex(Math.min(blocosMobile.length - 1, mobileIndexSeguro + 1));
+      return;
+    }
+    for (const id of FLUXO_DESKTOP[currentStep].ordemValidacao) {
+      const erro = blocoPorId(id)?.validar?.() ?? null;
+      if (erro) {
+        setStepError(erro);
         return;
       }
     }
-
-    if (currentStep === 3) {
-      if (formState.contact.fullName.trim().length < 2) {
-        setStepError('Por favor, informe seu nome completo.');
-        return;
-      }
-      if (formState.contact.whatsapp.replace(/\D/g, '').length < 10) {
-        setStepError('Informe um número de telefone válido com DDD.');
-        return;
-      }
-      if (
-        formState.contact.email.trim() &&
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formState.contact.email.trim())
-      ) {
-        setStepError('O e-mail informado não parece válido.');
-        return;
-      }
-    }
-
     goToStep(Math.min(STEP_LABELS.length - 1, currentStep + 1));
   };
+
+  const goBack = () => {
+    setStepError(null);
+    if (isMobile) {
+      setMobileIndex(Math.max(0, mobileIndexSeguro - 1));
+    } else {
+      goToStep(currentStep - 1);
+    }
+  };
+
 
   const whatsappUrl = useMemo(
     () =>
@@ -254,14 +1718,12 @@ export function QuoteSection() {
     setFormState(INITIAL_QUOTE_STATE);
     setSubmitted(false);
     setCurrentStep(0);
+    setMobileIndex(0);
+    setProgressoExibido(null);
     setHighestVisited(0);
     setStepError(null);
   };
 
-  const serviceLabel =
-    SERVICE_TYPE_OPTIONS.find((opt) => opt.id === formState.serviceType)
-      ?.label ?? 'Não selecionado';
-  const serviceLocationLabel =
     SERVICE_LOCATION_OPTIONS.find(
       (opt) => opt.id === formState.serviceLocation
     )?.label ?? '';
@@ -276,33 +1738,51 @@ export function QuoteSection() {
           <SectionHeading>Solicite seu orçamento sob medida</SectionHeading>
           <SectionLead>
             Responda apenas o essencial sobre seu local e aparelho para que
-            nossa equipe técnica envie uma proposta rápida e precisa.
+            nossa equipe técnica envie uma proposta adequada ao seu caso.
           </SectionLead>
         </SectionIntro>
 
-        {!submitted && (
-          <StepperBar role="tablist" aria-label="Etapas do orçamento">
-            {STEP_LABELS.map((label, idx) => {
-              const reachable = idx <= highestVisited || idx <= currentStep;
-              return (
-                <StepTabButton
-                  key={label}
-                  type="button"
-                  role="tab"
-                  aria-selected={currentStep === idx}
-                  $active={currentStep === idx}
-                  $completed={idx < currentStep}
-                  onClick={() => {
-                    if (reachable) goToStep(idx);
-                  }}
-                >
-                  <StepNumber $active={currentStep === idx}>{idx + 1}</StepNumber>
-                  <span className="step-label">{label}</span>
-                </StepTabButton>
-              );
-            })}
-          </StepperBar>
-        )}
+        {!submitted &&
+          (isMobile ? (
+            <MobileProgressWrap>
+              <MobileProgressLabel>
+                {STEP_LABELS[blocoMobileAtual?.etapa ?? 0]}
+              </MobileProgressLabel>
+              <MobileProgressTrack
+                role="progressbar"
+                aria-label="Progresso do orçamento"
+                aria-valuemin={0}
+                aria-valuemax={progressoTotal}
+                aria-valuenow={progressoAtual}
+              >
+                <MobileProgressFill
+                  $percent={(progressoAtual / progressoTotal) * 100}
+                />
+              </MobileProgressTrack>
+            </MobileProgressWrap>
+          ) : (
+            <StepperBar role="tablist" aria-label="Etapas do orçamento">
+              {STEP_LABELS.map((label, idx) => {
+                const reachable = idx <= highestVisited || idx <= currentStep;
+                return (
+                  <StepTabButton
+                    key={label}
+                    type="button"
+                    role="tab"
+                    aria-selected={currentStep === idx}
+                    $active={currentStep === idx}
+                    $completed={idx < currentStep}
+                    onClick={() => {
+                      if (reachable) goToStep(idx);
+                    }}
+                  >
+                    <StepNumber $active={currentStep === idx}>{idx + 1}</StepNumber>
+                    <span className="step-label">{label}</span>
+                  </StepTabButton>
+                );
+              })}
+            </StepperBar>
+          ))}
 
         <QuoteFormCard>
           {submitted ? (
@@ -342,1100 +1822,19 @@ export function QuoteSection() {
             </ConfirmationPanel>
           ) : (
             <>
-              {/* STEP 1: LOCATION + SERVICE LOCATION SLIDER + SERVICE TYPE */}
-              {currentStep === 0 && (
-                <>
-                  <StepSectionBlock>
-                    <QuestionTitle>Onde será realizado o serviço?</QuestionTitle>
-                    <SliderTrack role="radiogroup" aria-label="Onde será realizado o serviço?">
-                      <SliderThumb $index={serviceLocationIndex} />
-                      {SERVICE_LOCATION_OPTIONS.map((option) => (
-                        <SliderOptionButton
-                          key={option.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={formState.serviceLocation === option.id}
-                          $active={formState.serviceLocation === option.id}
-                          onClick={() =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              serviceLocation: option.id,
-                            }))
-                          }
-                        >
-                          {option.label}
-                        </SliderOptionButton>
-                      ))}
-                    </SliderTrack>
-                  </StepSectionBlock>
-
-                  <ConditionalGroupDivider>
-                    <QuestionTitle>Localização do atendimento</QuestionTitle>
-                    <LocationMapPicker
-                      location={formState.location}
-                      onChange={(nextLoc) =>
-                        setFormState((prev) => ({ ...prev, location: nextLoc }))
-                      }
-                    />
-                  </ConditionalGroupDivider>
-
-                  <ConditionalGroupDivider>
-                    <QuestionTitle>Qual serviço você precisa?</QuestionTitle>
-                    <ServiceGrid role="radiogroup" aria-label="Qual serviço você precisa?">
-                      {SERVICE_TYPE_OPTIONS.map((opt) => {
-                        const selected = formState.serviceType === opt.id;
-                        return (
-                          <OptionCardButton
-                            key={opt.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            $selected={selected}
-                            onClick={() => {
-                              setStepError(null);
-                              setFormState((prev) => ({
-                                ...prev,
-                                serviceType: opt.id,
-                              }));
-                            }}
-                          >
-                            <span>{opt.label}</span>
-                            {selected && <Check size={16} />}
-                          </OptionCardButton>
-                        );
-                      })}
-                    </ServiceGrid>
-
-                    {formState.serviceType === 'outro' && (
-                      <FieldLabel>
-                        <span>Descreva brevemente o serviço desejado</span>
-                        <DarkInput
-                          type="text"
-                          value={formState.otherServiceDescription}
-                          onChange={(e) =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              otherServiceDescription: e.target.value,
-                            }))
-                          }
-                          placeholder="Ex: remanejamento de tubulação, troca de dreno..."
-                        />
-                      </FieldLabel>
-                    )}
-                  </ConditionalGroupDivider>
-                </>
-              )}
-
-              {/* STEP 2: EQUIPMENT INFORMATION */}
-              {currentStep === 1 && (
-                <>
-                  {shouldShowHasEquipmentQuestion && (
-                    <StepSectionBlock>
+              {isMobile ? (
+                <MobileQuestionBlock data-allow-native-scroll>
+                  <MobileQuestionInner>
+                    {blocoMobileAtual?.id === 'resumo-local' && (
                       <QuestionTitle>
-                        Você já possui um aparelho de ar-condicionado?
+                        Confira os dados antes de solicitar seu orçamento
                       </QuestionTitle>
-                      <ChoiceRow>
-                        {[
-                          { id: 'sim', label: 'Sim, já possuo' },
-                          { id: 'nao', label: 'Ainda não possuo' },
-                        ].map((item) => (
-                          <ChoiceButton
-                            key={item.id}
-                            type="button"
-                            $selected={formState.equipment.hasEquipment === item.id}
-                            onClick={() =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                equipment: {
-                                  ...prev.equipment,
-                                  hasEquipment: item.id as 'sim' | 'nao',
-                                },
-                              }))
-                            }
-                          >
-                            {item.label}
-                          </ChoiceButton>
-                        ))}
-                      </ChoiceRow>
-                      <PastelHelperText
-                        $visible={
-                          formState.equipment.hasEquipment === 'sim' ||
-                          formState.equipment.hasEquipment === 'nao'
-                        }
-                        aria-live="polite"
-                      >
-                        {formState.equipment.hasEquipment === 'sim'
-                          ? 'Ótimo! Vamos instalar seu equipamento conforme o manual do fabricante.'
-                          : formState.equipment.hasEquipment === 'nao'
-                            ? 'Sem problemas! Vamos lhe indicar o melhor equipamento para a sua realidade.'
-                            : ''}
-                      </PastelHelperText>
-                    </StepSectionBlock>
-                  )}
-
-                  {effectiveHasEquipment !== 'nao' &&
-                    (shouldShowHasEquipmentQuestion ? (
-                      <ConditionalGroupDivider>
-                        <QuestionTitle>Qual é o tipo de equipamento?</QuestionTitle>
-                        <ChoiceRow>
-                          {EQUIPMENT_TYPE_OPTIONS.map((typeOption) => (
-                            <ChoiceButton
-                              key={typeOption}
-                              type="button"
-                              $selected={
-                                formState.equipment.equipmentType === typeOption
-                              }
-                              onClick={() =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  equipment: {
-                                    ...prev.equipment,
-                                    equipmentType: typeOption as EquipmentTypeOption,
-                                  },
-                                }))
-                              }
-                            >
-                              {typeOption}
-                            </ChoiceButton>
-                          ))}
-                        </ChoiceRow>
-                        <PastelHelperText
-                          $visible={formState.equipment.equipmentType === 'Não sei'}
-                          aria-live="polite"
-                        >
-                          Vamos identificar o tipo do seu equipamento.
-                        </PastelHelperText>
-                      </ConditionalGroupDivider>
-                    ) : (
-                      <StepSectionBlock>
-                        <QuestionTitle>Qual é o tipo de equipamento?</QuestionTitle>
-                        <ChoiceRow>
-                          {EQUIPMENT_TYPE_OPTIONS.map((typeOption) => (
-                            <ChoiceButton
-                              key={typeOption}
-                              type="button"
-                              $selected={
-                                formState.equipment.equipmentType === typeOption
-                              }
-                              onClick={() =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  equipment: {
-                                    ...prev.equipment,
-                                    equipmentType: typeOption as EquipmentTypeOption,
-                                  },
-                                }))
-                              }
-                            >
-                              {typeOption}
-                            </ChoiceButton>
-                          ))}
-                        </ChoiceRow>
-                        <PastelHelperText
-                          $visible={formState.equipment.equipmentType === 'Não sei'}
-                          aria-live="polite"
-                        >
-                          Vamos identificar o tipo do seu equipamento.
-                        </PastelHelperText>
-                      </StepSectionBlock>
-                    ))}
-
-                  <TwoColFields>
-                    <FieldLabel>
-                      <span>Qual é a marca e o modelo? (opcional)</span>
-                      <AutocompleteWrapper>
-                        <DarkInput
-                          ref={brandInputRef}
-                          type="text"
-                          role="combobox"
-                          aria-autocomplete="list"
-                          aria-expanded={brandMenuOpen && brandSuggestions.length > 0}
-                          value={formState.equipment.brandModel}
-                          onFocus={() => {
-                            if (suppressBrandMenuRef.current) {
-                              suppressBrandMenuRef.current = false;
-                              return;
-                            }
-                            setBrandMenuOpen(true);
-                            setBrandHighlightIndex(0);
-                          }}
-                          onBlur={() => {
-                            window.setTimeout(() => setBrandMenuOpen(false), 140);
-                          }}
-                          onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-                            if (!brandMenuOpen || brandSuggestions.length === 0) return;
-                            if (e.key === 'ArrowDown') {
-                              e.preventDefault();
-                              setBrandHighlightIndex((prev) =>
-                                (prev + 1) % brandSuggestions.length
-                              );
-                            } else if (e.key === 'ArrowUp') {
-                              e.preventDefault();
-                              setBrandHighlightIndex((prev) =>
-                                (prev - 1 + brandSuggestions.length) %
-                                brandSuggestions.length
-                              );
-                            } else if (e.key === 'Enter') {
-                              const picked = brandSuggestions[brandHighlightIndex];
-                              if (picked) {
-                                e.preventDefault();
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  equipment: {
-                                    ...prev.equipment,
-                                    brandModel: picked,
-                                  },
-                                }));
-                                setBrandMenuOpen(false);
-                              }
-                            } else if (e.key === 'Escape') {
-                              setBrandMenuOpen(false);
-                            }
-                          }}
-                          onChange={(e) => {
-                            setBrandMenuOpen(true);
-                            setBrandHighlightIndex(0);
-                            setFormState((prev) => ({
-                              ...prev,
-                              equipment: {
-                                ...prev.equipment,
-                                brandModel: e.target.value,
-                              },
-                            }));
-                          }}
-                          placeholder="Ex: LG Dual Inverter, Samsung..."
-                        />
-
-                        {brandMenuOpen && brandSuggestions.length > 0 && (
-                          <AutocompleteList role="listbox" aria-label="Sugestões de marcas">
-                            {brandSuggestions.map((suggestion, idx) => (
-                              <li key={suggestion}>
-                                <AutocompleteOptionButton
-                                  type="button"
-                                  role="option"
-                                  aria-selected={idx === brandHighlightIndex}
-                                  $highlighted={idx === brandHighlightIndex}
-                                  onMouseDown={(e) => {
-                                    e.preventDefault();
-                                    setFormState((prev) => ({
-                                      ...prev,
-                                      equipment: {
-                                        ...prev.equipment,
-                                        brandModel: suggestion,
-                                      },
-                                    }));
-                                    setBrandMenuOpen(false);
-                                  }}
-                                >
-                                  {suggestion}
-                                </AutocompleteOptionButton>
-                              </li>
-                            ))}
-                          </AutocompleteList>
-                        )}
-                      </AutocompleteWrapper>
-
-                      <BrandQuickRow role="group" aria-label="Marcas rápidas">
-                        {QUICK_SELECT_BRANDS.map(({ brand, label }) => {
-                          const normalizedValue =
-                            formState.equipment.brandModel.trim().toLowerCase();
-                          const isSelected =
-                            normalizedValue === brand.toLowerCase() ||
-                            normalizedValue.startsWith(`${brand.toLowerCase()} `);
-
-                          return (
-                            <BrandQuickButton
-                              key={brand}
-                              type="button"
-                              $selected={isSelected}
-                              aria-label={label}
-                              title={label}
-                              onClick={() => {
-                                const nextValue =
-                                  normalizedValue === brand.toLowerCase()
-                                    ? ''
-                                    : `${brand} `;
-                                setBrandMenuOpen(false);
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  equipment: {
-                                    ...prev.equipment,
-                                    brandModel: nextValue,
-                                  },
-                                }));
-                                if (nextValue) {
-                                  suppressBrandMenuRef.current = true;
-                                  brandInputRef.current?.focus();
-                                }
-                              }}
-                            >
-                              <BrandEmblem brand={brand} compact />
-                            </BrandQuickButton>
-                          );
-                        })}
-                      </BrandQuickRow>
-                    </FieldLabel>
-
-                    <FieldLabel>
-                      <span>Quantos aparelhos precisam de atendimento?</span>
-                      <DarkInput
-                        type="number"
-                        min={1}
-                        max={200}
-                        value={formState.equipment.quantity}
-                        onChange={(e) =>
-                          setFormState((prev) => ({
-                            ...prev,
-                            equipment: {
-                              ...prev.equipment,
-                              quantity: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder="1"
-                      />
-                    </FieldLabel>
-                  </TwoColFields>
-
-                  <StepSectionBlock>
-                    <QuestionTitle>
-                      Qual é a capacidade (BTUs)? (se não souber, tudo bem)
-                    </QuestionTitle>
-                    <ChoiceRow>
-                      {BTU_SUGGESTIONS.map((btu) => (
-                        <ChoiceButton
-                          key={btu}
-                          type="button"
-                          $selected={formState.equipment.btus === btu}
-                          onClick={() =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              equipment: { ...prev.equipment, btus: btu },
-                            }))
-                          }
-                        >
-                          {btu}
-                        </ChoiceButton>
-                      ))}
-                    </ChoiceRow>
-
-                    {formState.equipment.btus === 'Outro' && (
-                      <UnitInputGroup $compact>
-                        <DarkInput
-                          type="number"
-                          min={1000}
-                          step={500}
-                          value={formState.equipment.customBtus}
-                          onChange={(e) =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              equipment: {
-                                ...prev.equipment,
-                                customBtus: e.target.value,
-                              },
-                            }))
-                          }
-                          placeholder="Ex: 36000"
-                          aria-label="Capacidade personalizada em BTUs"
-                        />
-                        <UnitSuffix>BTUs</UnitSuffix>
-                      </UnitInputGroup>
                     )}
-                  </StepSectionBlock>
-                </>
-              )}
-
-              {/* STEP 3: CONDITIONAL ADDITIONAL INFORMATION */}
-              {currentStep === 2 && (
-                <>
-                  {isInstallOrProject && (
-                    <StepSectionBlock>
-                      <QuestionTitle>
-                        Detalhes para instalação ou projeto
-                      </QuestionTitle>
-                      <TwoColFields>
-                        <FieldLabel>
-                          <span>Quantos ambientes precisam de climatização?</span>
-                          <DarkInput
-                            type="number"
-                            min={1}
-                            value={formState.additional.environmentsCount}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  environmentsCount: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Ex: 2"
-                          />
-                        </FieldLabel>
-
-                        <FieldLabel>
-                          <span>Qual é a área aproximada do(s) cômodo(s)?</span>
-                          <UnitInputGroup>
-                            <DarkInput
-                              type="number"
-                              min={1}
-                              step="any"
-                              disabled={formState.additional.areaUnknown}
-                              value={
-                                formState.additional.areaUnknown
-                                  ? ''
-                                  : formState.additional.areaSqm
-                              }
-                              onChange={(e) =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  additional: {
-                                    ...prev.additional,
-                                    areaSqm: e.target.value,
-                                  },
-                                }))
-                              }
-                              placeholder={
-                                formState.additional.areaUnknown
-                                  ? 'Não sei'
-                                  : 'Ex: 25'
-                              }
-                            />
-                            <UnitSuffix>m²</UnitSuffix>
-                          </UnitInputGroup>
-                          <InlineCheckboxLabel>
-                            <input
-                              type="checkbox"
-                              checked={formState.additional.areaUnknown}
-                              onChange={(e) =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  additional: {
-                                    ...prev.additional,
-                                    areaUnknown: e.target.checked,
-                                    areaSqm: e.target.checked
-                                      ? ''
-                                      : prev.additional.areaSqm,
-                                  },
-                                }))
-                              }
-                            />
-                            <span>Não sei</span>
-                          </InlineCheckboxLabel>
-                        </FieldLabel>
-                      </TwoColFields>
-
-                      <StepSectionBlock>
-                        <QuestionTitle>
-                          Já existe infraestrutura para instalação (tubulação/ponto elétrico)?
-                        </QuestionTitle>
-                        <ChoiceRow>
-                          {[
-                            { id: 'nao_sei', label: 'Não sei' },
-                            { id: 'sim', label: 'Sim, já existe' },
-                            { id: 'nao', label: 'Não existe' },
-                          ].map((opt) => (
-                            <ChoiceButton
-                              key={opt.id}
-                              type="button"
-                              $selected={
-                                formState.additional.hasInfrastructure === opt.id
-                              }
-                              onClick={() =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  additional: {
-                                    ...prev.additional,
-                                    hasInfrastructure: opt.id as
-                                      | 'sim'
-                                      | 'nao'
-                                      | 'nao_sei',
-                                  },
-                                }))
-                              }
-                            >
-                              {opt.label}
-                            </ChoiceButton>
-                          ))}
-                        </ChoiceRow>
-                      </StepSectionBlock>
-                    </StepSectionBlock>
-                  )}
-
-                  {isMaintenanceOrRepair && (
-                    <ConditionalGroupDivider>
-                      <QuestionTitle>
-                        Detalhes sobre manutenção ou conserto
-                      </QuestionTitle>
-
-                      <StepSectionBlock>
-                        <QuestionHint>O equipamento está funcionando?</QuestionHint>
-                        <ChoiceRow>
-                          {[
-                            { id: 'sim', label: 'Sim, funcionando' },
-                            { id: 'parcial', label: 'Funciona parcialmente' },
-                            { id: 'nao', label: 'Não liga / não gela' },
-                          ].map((opt) => (
-                            <ChoiceButton
-                              key={opt.id}
-                              type="button"
-                              $selected={formState.additional.isWorking === opt.id}
-                              onClick={() =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  additional: {
-                                    ...prev.additional,
-                                    isWorking: opt.id as 'sim' | 'parcial' | 'nao',
-                                  },
-                                }))
-                              }
-                            >
-                              {opt.label}
-                            </ChoiceButton>
-                          ))}
-                        </ChoiceRow>
-                      </StepSectionBlock>
-
-                      <TwoColFields>
-                        <FieldLabel>
-                          <span>Qual problema apresenta?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.problemDescription}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  problemDescription: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Ex: pingando água, barulho, código de erro..."
-                          />
-                        </FieldLabel>
-
-                        <FieldLabel>
-                          <span>Quando foi realizada a última manutenção?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.lastMaintenance}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  lastMaintenance: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Ex: há 6 meses, nunca fez, não lembro"
-                          />
-                        </FieldLabel>
-                      </TwoColFields>
-                    </ConditionalGroupDivider>
-                  )}
-
-                  {isCorporate && (
-                    <ConditionalGroupDivider>
-                      <QuestionTitle>Informações da empresa</QuestionTitle>
-                      <TwoColFields>
-                        <FieldLabel>
-                          <span>Qual é o nome da empresa?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.companyName}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  companyName: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Nome fantasia ou razão social"
-                          />
-                        </FieldLabel>
-
-                        <FieldLabel>
-                          <span>Qual é o segmento de atuação?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.businessSegment}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  businessSegment: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Ex: clínica, escritório, restaurante..."
-                          />
-                        </FieldLabel>
-                      </TwoColFields>
-
-                      <TwoColFields>
-                        <FieldLabel>
-                          <span>Qual é a área total aproximada (m²)?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.corporateAreaSqm}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  corporateAreaSqm: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Ex: 180 m²"
-                          />
-                        </FieldLabel>
-
-                        <StepSectionBlock>
-                          <QuestionHint>
-                            Existe interesse em contrato recorrente de manutenção?
-                          </QuestionHint>
-                          <ChoiceRow>
-                            {[
-                              { id: 'sim', label: 'Sim' },
-                              { id: 'nao', label: 'Não' },
-                              { id: 'talvez', label: 'Quero avaliar' },
-                            ].map((opt) => (
-                              <ChoiceButton
-                                key={opt.id}
-                                type="button"
-                                $selected={
-                                  formState.additional.recurringContractInterest ===
-                                  opt.id
-                                }
-                                onClick={() =>
-                                  setFormState((prev) => ({
-                                    ...prev,
-                                    additional: {
-                                      ...prev.additional,
-                                      recurringContractInterest: opt.id as
-                                        | 'sim'
-                                        | 'nao'
-                                        | 'talvez',
-                                    },
-                                  }))
-                                }
-                              >
-                                {opt.label}
-                              </ChoiceButton>
-                            ))}
-                          </ChoiceRow>
-                        </StepSectionBlock>
-                      </TwoColFields>
-                    </ConditionalGroupDivider>
-                  )}
-
-                  {isShipping && (
-                    <ConditionalGroupDivider>
-                      <QuestionTitle>
-                        Envio do equipamento para reparo
-                      </QuestionTitle>
-                      <TwoColFields>
-                        <FieldLabel>
-                          <span>Qual é o problema apresentado?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.shippingProblem}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  shippingProblem: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Descreva o defeito observado"
-                          />
-                        </FieldLabel>
-
-                        <FieldLabel>
-                          <span>Qual é a cidade de origem?</span>
-                          <DarkInput
-                            type="text"
-                            value={formState.additional.originCity}
-                            onChange={(e) =>
-                              setFormState((prev) => ({
-                                ...prev,
-                                additional: {
-                                  ...prev.additional,
-                                  originCity: e.target.value,
-                                },
-                              }))
-                            }
-                            placeholder="Ex: Belo Horizonte - MG"
-                          />
-                        </FieldLabel>
-                      </TwoColFields>
-
-                      <StepSectionBlock>
-                        <QuestionHint>
-                          O equipamento pode ser transportado até a empresa?
-                        </QuestionHint>
-                        <ChoiceRow>
-                          {[
-                            { id: 'sim', label: 'Sim, posso levar/enviar' },
-                            { id: 'nao', label: 'Preciso de retirada' },
-                          ].map((opt) => (
-                            <ChoiceButton
-                              key={opt.id}
-                              type="button"
-                              $selected={
-                                formState.additional.canTransportToCompany ===
-                                opt.id
-                              }
-                              onClick={() =>
-                                setFormState((prev) => ({
-                                  ...prev,
-                                  additional: {
-                                    ...prev.additional,
-                                    canTransportToCompany: opt.id as 'sim' | 'nao',
-                                  },
-                                }))
-                              }
-                            >
-                              {opt.label}
-                            </ChoiceButton>
-                          ))}
-                        </ChoiceRow>
-                      </StepSectionBlock>
-                    </ConditionalGroupDivider>
-                  )}
-
-                  <ConditionalGroupDivider>
-                    <StepSectionBlock>
-                      <QuestionTitle>
-                        Descrição adicional ou observações (opcional)
-                      </QuestionTitle>
-                      <DarkTextArea
-                        aria-label="Descrição adicional ou observações (opcional)"
-                        value={formState.additional.extraNotes}
-                        onChange={(e) =>
-                          setFormState((prev) => ({
-                            ...prev,
-                            additional: {
-                              ...prev.additional,
-                              extraNotes: e.target.value,
-                            },
-                          }))
-                        }
-                        placeholder="Altura da parede, acesso ao local, horário do condomínio ou outros detalhes úteis"
-                      />
-                    </StepSectionBlock>
-                  </ConditionalGroupDivider>
-                </>
-              )}
-
-              {/* STEP 4: CONTACT INFORMATION */}
-              {currentStep === 3 && (
-                <>
-                  <StepSectionBlock>
-                    <QuestionTitle>Seus dados para contato</QuestionTitle>
-                    <TwoColFields>
-                      <FieldLabel>
-                        <span>Nome completo *</span>
-                        <DarkInput
-                          type="text"
-                          value={formState.contact.fullName}
-                          onChange={(e) =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              contact: {
-                                ...prev.contact,
-                                fullName: e.target.value,
-                              },
-                            }))
-                          }
-                          placeholder="Seu nome completo"
-                          required
-                        />
-                      </FieldLabel>
-
-                      <FieldLabel>
-                        <span>Telefone *</span>
-                        <DarkInput
-                          type="tel"
-                          value={formState.contact.whatsapp}
-                          onChange={(e) => {
-                            const formatted = formatPhoneBr(e.target.value);
-                            const landline = isBrazilianLandline(formatted);
-                            setFormState((prev) => ({
-                              ...prev,
-                              contact: {
-                                ...prev.contact,
-                                whatsapp: formatted,
-                                isWhatsapp: whatsappManuallyToggledRef.current
-                                  ? prev.contact.isWhatsapp
-                                  : !landline,
-                              },
-                            }));
-                          }}
-                          placeholder="(31) 99999-9999"
-                          required
-                        />
-                        <WhatsappToggleRow>
-                          <input
-                            type="checkbox"
-                            checked={formState.contact.isWhatsapp}
-                            onChange={(e) => {
-                              whatsappManuallyToggledRef.current = true;
-                              setFormState((prev) => ({
-                                ...prev,
-                                contact: {
-                                  ...prev.contact,
-                                  isWhatsapp: e.target.checked,
-                                },
-                              }));
-                            }}
-                          />
-                          <MessageCircle size={15} strokeWidth={2.2} />
-                          <span>É Whatsapp?</span>
-                        </WhatsappToggleRow>
-                      </FieldLabel>
-                    </TwoColFields>
-
-                    <TwoColFields>
-                      <FieldLabel>
-                        <span>E-mail (opcional)</span>
-                        <DarkInput
-                          type="email"
-                          value={formState.contact.email}
-                          onChange={(e) =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              contact: {
-                                ...prev.contact,
-                                email: e.target.value,
-                              },
-                            }))
-                          }
-                          placeholder="voce@email.com"
-                        />
-                      </FieldLabel>
-
-                      <FieldLabel>
-                        <span>Melhor horário para contato</span>
-                        <DarkSelect
-                          value={formState.contact.bestContactTime}
-                          onChange={(e) =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              contact: {
-                                ...prev.contact,
-                                bestContactTime: e.target.value,
-                              },
-                            }))
-                          }
-                        >
-                          <option value="">Qualquer horário comercial</option>
-                          <option value="Manhã (08h às 12h)">
-                            Manhã (08h às 12h)
-                          </option>
-                          <option value="Tarde (12h às 18h)">
-                            Tarde (12h às 18h)
-                          </option>
-                          <option value="Após as 18h">Após as 18h</option>
-                        </DarkSelect>
-                      </FieldLabel>
-                    </TwoColFields>
-                  </StepSectionBlock>
-
-                  <ConditionalGroupDivider>
-                    <QuestionTitle>
-                      Quando pretende realizar o serviço?
-                    </QuestionTitle>
-                    <ChoiceRow>
-                      {DESIRED_TIMING_OPTIONS.map((timing) => (
-                        <ChoiceButton
-                          key={timing}
-                          type="button"
-                          $selected={formState.contact.desiredTiming === timing}
-                          onClick={() =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              contact: {
-                                ...prev.contact,
-                                desiredTiming: timing,
-                              },
-                            }))
-                          }
-                        >
-                          {timing}
-                        </ChoiceButton>
-                      ))}
-                    </ChoiceRow>
-                  </ConditionalGroupDivider>
-                </>
-              )}
-
-              {/* STEP 5: SUMMARY & SUBMISSION */}
-              {currentStep === 4 && (
-                <SummaryGrid>
-                  <QuestionTitle>
-                    Confira os dados antes de solicitar seu orçamento
-                  </QuestionTitle>
-
-                  <SummaryBlock>
-                    <SummaryBlockHeader>
-                      <SummaryBlockTitle>1. Local e Serviço</SummaryBlockTitle>
-                      <EditStepButton
-                        type="button"
-                        onClick={() => goToStep(0)}
-                      >
-                        <Edit3 size={13} />
-                        <span>Editar</span>
-                      </EditStepButton>
-                    </SummaryBlockHeader>
-                    <SummaryLine>
-                      <span>Onde será realizado: </span>
-                      {serviceLocationLabel}
-                    </SummaryLine>
-                    <SummaryLine>
-                      <span>Serviço: </span>
-                      {serviceLabel}
-                      {formState.serviceType === 'outro' &&
-                      formState.otherServiceDescription
-                        ? ` — ${formState.otherServiceDescription}`
-                        : ''}
-                    </SummaryLine>
-                    <SummaryLine>
-                      <span>Endereço / CEP: </span>
-                      {formState.location.formattedAddress ||
-                        formState.location.searchQuery ||
-                        'Não informado'}
-                    </SummaryLine>
-                  </SummaryBlock>
-
-                  <SummaryBlock>
-                    <SummaryBlockHeader>
-                      <SummaryBlockTitle>2. Equipamento</SummaryBlockTitle>
-                      <EditStepButton
-                        type="button"
-                        onClick={() => goToStep(1)}
-                      >
-                        <Edit3 size={13} />
-                        <span>Editar</span>
-                      </EditStepButton>
-                    </SummaryBlockHeader>
-                    <SummaryLine>
-                      <span>Já possui aparelho: </span>
-                      {effectiveHasEquipment === 'sim'
-                        ? 'Sim'
-                        : effectiveHasEquipment === 'nao'
-                          ? 'Não'
-                          : 'Não informado'}
-                    </SummaryLine>
-                    <SummaryLine>
-                      <span>Tipo / Capacidade / Qtd: </span>
-                      {effectiveHasEquipment === 'nao'
-                        ? 'A definir'
-                        : formState.equipment.equipmentType || 'Não informado'}{' '}
-                      ·{' '}
-                      {formState.equipment.btus === 'Outro'
-                        ? formState.equipment.customBtus
-                          ? `${formState.equipment.customBtus} BTUs`
-                          : 'Outro (não informado)'
-                        : formState.equipment.btus || 'BTUs não informados'}{' '}
-                      · {formState.equipment.quantity || '1'} un.
-                    </SummaryLine>
-                    {formState.equipment.brandModel && (
-                      <SummaryLine>
-                        <span>Marca/Modelo: </span>
-                        {formState.equipment.brandModel}
-                      </SummaryLine>
-                    )}
-                  </SummaryBlock>
-
-                  <SummaryBlock>
-                    <SummaryBlockHeader>
-                      <SummaryBlockTitle>3. Detalhes Adicionais</SummaryBlockTitle>
-                      <EditStepButton
-                        type="button"
-                        onClick={() => goToStep(2)}
-                      >
-                        <Edit3 size={13} />
-                        <span>Editar</span>
-                      </EditStepButton>
-                    </SummaryBlockHeader>
-                    {isCorporate && formState.additional.companyName && (
-                      <SummaryLine>
-                        <span>Empresa: </span>
-                        {formState.additional.companyName}
-                      </SummaryLine>
-                    )}
-                    {isInstallOrProject &&
-                      (formState.additional.environmentsCount ||
-                        formState.additional.areaSqm ||
-                        formState.additional.areaUnknown) && (
-                        <SummaryLine>
-                          <span>Ambientes / Área: </span>
-                          {formState.additional.environmentsCount || '—'} amb. ·{' '}
-                          {formState.additional.areaUnknown
-                            ? 'Área não informada'
-                            : formState.additional.areaSqm
-                              ? `${formState.additional.areaSqm} m²`
-                              : 'm² não informado'}
-                        </SummaryLine>
-                      )}
-                    {isMaintenanceOrRepair &&
-                      formState.additional.problemDescription && (
-                        <SummaryLine>
-                          <span>Problema informado: </span>
-                          {formState.additional.problemDescription}
-                        </SummaryLine>
-                      )}
-                    {isShipping && formState.additional.originCity && (
-                      <SummaryLine>
-                        <span>Cidade de origem: </span>
-                        {formState.additional.originCity}
-                      </SummaryLine>
-                    )}
-                    <SummaryLine>
-                      <span>Observações: </span>
-                      {formState.additional.extraNotes || 'Nenhuma observação'}
-                    </SummaryLine>
-                  </SummaryBlock>
-
-                  <SummaryBlock>
-                    <SummaryBlockHeader>
-                      <SummaryBlockTitle>4. Contato</SummaryBlockTitle>
-                      <EditStepButton
-                        type="button"
-                        onClick={() => goToStep(3)}
-                      >
-                        <Edit3 size={13} />
-                        <span>Editar</span>
-                      </EditStepButton>
-                    </SummaryBlockHeader>
-                    <SummaryLine>
-                      <span>Nome: </span>
-                      {formState.contact.fullName}
-                    </SummaryLine>
-                    <SummaryLine>
-                      <span>Telefone: </span>
-                      {formState.contact.whatsapp}
-                      {formState.contact.isWhatsapp ? ' (WhatsApp)' : ''}
-                      {formState.contact.email
-                        ? ` · ${formState.contact.email}`
-                        : ''}
-                    </SummaryLine>
-                    <SummaryLine>
-                      <span>Prazo / Horário: </span>
-                      {formState.contact.desiredTiming || 'A combinar'} ·{' '}
-                      {formState.contact.bestContactTime || 'Horário comercial'}
-                    </SummaryLine>
-                  </SummaryBlock>
-                </SummaryGrid>
+                    {blocoMobileAtual && renderBloco(blocoMobileAtual.id)}
+                  </MobileQuestionInner>
+                </MobileQuestionBlock>
+              ) : (
+                FLUXO_DESKTOP[currentStep].montar()
               )}
 
               {stepError && (
@@ -1443,11 +1842,8 @@ export function QuoteSection() {
               )}
 
               <FormFooterNav>
-                {currentStep > 0 ? (
-                  <SecondaryActionButton
-                    type="button"
-                    onClick={() => goToStep(currentStep - 1)}
-                  >
+                {(isMobile ? mobileIndexSeguro > 0 : currentStep > 0) ? (
+                  <SecondaryActionButton type="button" onClick={goBack}>
                     <ArrowLeft size={16} />
                     <span>Voltar</span>
                   </SecondaryActionButton>
@@ -1461,7 +1857,9 @@ export function QuoteSection() {
                   </SecondaryActionButton>
                 )}
 
-                {currentStep < STEP_LABELS.length - 1 ? (
+                {(isMobile
+                  ? !isLastMobileBlock
+                  : currentStep < STEP_LABELS.length - 1) ? (
                   <PrimaryActionButton
                     type="button"
                     onClick={validateAndAdvance}

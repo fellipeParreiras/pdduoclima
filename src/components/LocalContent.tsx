@@ -21,12 +21,12 @@ import {
 const Section = styled.section`
   position: relative;
   width: 100%;
-  padding: 72px 24px;
+  padding: 126px 24px 72px;
   background: linear-gradient(180deg, #f7fbff 0%, #eef4f9 100%);
   color: ${({ theme }) => theme.colors.inkPrimary};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 48px 16px;
+    padding: 82px 16px 48px;
   }
 `;
 
@@ -64,6 +64,12 @@ const Lead = styled.p`
     color: ${({ theme }) => theme.colors.accent};
     white-space: nowrap;
   }
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    font-size: 0.88rem;
+    line-height: 1.45;
+    margin-top: 8px;
+  }
 `;
 
 const ServiceGrid = styled.div`
@@ -77,7 +83,9 @@ const ServiceGrid = styled.div`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
   }
 `;
 
@@ -86,6 +94,10 @@ const ServiceCard = styled.article`
   border: 1px solid ${({ theme }) => theme.colors.borderHairline};
   border-radius: ${({ theme }) => theme.radii.lg};
   padding: 20px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 12px;
+  }
 `;
 
 const ServiceTitle = styled.h3`
@@ -120,6 +132,12 @@ const AreaBox = styled.div`
   color: ${({ theme }) => theme.colors.inkInverse};
   border-radius: ${({ theme }) => theme.radii.xl};
   padding: 24px;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    margin-top: 14px;
+    padding: 14px;
+    gap: 10px;
+  }
 `;
 
 const AreaText = styled.p`
@@ -169,6 +187,19 @@ const QuoteCta = styled.button`
 
   &:hover {
     border-color: ${({ theme }) => theme.colors.accentCyan};
+  }
+`;
+
+const ServicesSection = styled(Section)`
+  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    padding: 82px 14px 20px;
+    align-items: flex-start;
   }
 `;
 
@@ -287,7 +318,7 @@ export const FAQ_ITEMS: Array<{ question: string; answer: string }> = [
   {
     question: 'Quais cidades a PD DuoClima atende?',
     answer:
-      'Atendemos Belo Horizonte (BH) e Contagem, em Minas Gerais, com instalação, manutenção, reparo e higienização de ar-condicionado. Informe seu CEP no orçamento online para confirmarmos o atendimento no seu endereço.',
+      'Atendemos Belo Horizonte (BH), Contagem e a região metropolitana, em Minas Gerais, com instalação, manutenção, reparo e higienização de ar-condicionado. Informe seu CEP no orçamento online para confirmarmos o atendimento no seu endereço.',
   },
   {
     question: 'Quais serviços de ar-condicionado vocês fazem?',
@@ -305,25 +336,27 @@ export const FAQ_ITEMS: Array<{ question: string; answer: string }> = [
       'Atendemos as principais marcas do mercado, como LG, Samsung, Midea, Daikin, Gree, Elgin, Fujitsu, Philco e TCL, em aparelhos split e inverter.',
   },
   {
-    question: 'A instalação tem garantia?',
+    question: 'Como é feita a instalação?',
     answer:
-      'Sim. A instalação conta com garantia de 12 meses, com teste de vácuo, estanqueidade e elétrica dedicada na montagem do aparelho.',
+      'A montagem do aparelho inclui teste de vácuo, estanqueidade e elétrica dedicada.',
   },
 ];
 
 export function LocalContent() {
   return (
     <>
-      <Section id="servicos" aria-label="Serviços e área de atendimento">
+      <ServicesSection id="servicos" aria-label="Serviços e área de atendimento">
         <Container>
-          <Kicker>Área de atendimento · Belo Horizonte e Contagem</Kicker>
+          <Kicker>Área de atendimento · Belo Horizonte, Contagem e região metropolitana</Kicker>
           <Heading>
-            Instalador de ar-condicionado em BH e manutenção em Contagem
+            Instalação e manutenção de ar-condicionado em BH e Contagem
           </Heading>
           <Lead>
-            Se você procura um instalador de ar-condicionado em BH ou
-            manutenção de ar-condicionado em Contagem, a {COMPANY_NAME}{' '}
-            atende residências e empresas nas duas cidades com instalação,
+            Procurando um instalador de ar-condicionado em BH ou
+            manutenção de ar-condicionado em Contagem? A {COMPANY_NAME}{' '}
+            faz todos os serviços nas duas cidades e na região
+            metropolitana: atende residências e empresas em Belo
+            Horizonte, Contagem e região metropolitana com instalação,
             reparo, manutenção preventiva e higienização de aparelhos split
             e inverter. O orçamento pode ser pedido online, em poucos
             passos, ou direto pelo WhatsApp{' '}
@@ -344,8 +377,10 @@ export function LocalContent() {
 
           <AreaBox>
             <AreaText>
-              Atendimento em <strong>Belo Horizonte</strong> e{' '}
-              <strong>Contagem — MG</strong>. Conte o que seu aparelho
+              Atendimento em <strong>Belo Horizonte</strong>,{' '}
+              <strong>Contagem</strong> e{' '}
+              <strong>região metropolitana — MG</strong>. Conte o que seu
+              aparelho
               precisa e receba a proposta da equipe técnica pelo WhatsApp.
             </AreaText>
             <CtaRow>
@@ -365,7 +400,7 @@ export function LocalContent() {
             </CtaRow>
           </AreaBox>
         </Container>
-      </Section>
+      </ServicesSection>
 
       <FaqSection id="faq" aria-label="Perguntas frequentes">
         <Container>
@@ -393,7 +428,8 @@ export function SiteFooter() {
           <FooterBrand>{COMPANY_NAME}</FooterBrand>
           <FooterText>
             Instalação, manutenção, reparo e higienização de
-            ar-condicionado split e inverter em Belo Horizonte e Contagem.
+            ar-condicionado split e inverter em Belo Horizonte, Contagem
+            e região metropolitana.
           </FooterText>
         </div>
 
@@ -420,7 +456,7 @@ export function SiteFooter() {
                 Pedir orçamento no WhatsApp
               </a>
             </li>
-            <li>Atendimento em Belo Horizonte e Contagem — MG</li>
+            <li>Atendimento em Belo Horizonte, Contagem e região metropolitana — MG</li>
           </FooterList>
         </div>
       </FooterGrid>

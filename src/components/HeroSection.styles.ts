@@ -2,7 +2,10 @@ import styled, { keyframes } from 'styled-components';
 
 export const HeroWrapper = styled.section`
   position: relative;
+  /* Exactly one viewport tall when content fits (marquee pinned to the
+     bottom by flex); grows instead of clipping on very short screens. */
   min-height: 100vh;
+  min-height: 100svh;
   min-height: 100dvh;
   width: 100%;
   max-width: 100%;
@@ -16,6 +19,14 @@ export const HeroWrapper = styled.section`
     radial-gradient(circle at 76% 24%, rgba(56, 189, 248, 0.12), transparent 46%),
     radial-gradient(circle at 18% 78%, rgba(14, 165, 233, 0.07), transparent 42%),
     linear-gradient(180deg, #f7fbff 0%, #eef4f9 100%);
+
+  /* Phones (DPR up to 3.5): one radial layer less to repaint under the
+     animated canvases; at 7% alpha the dropped layer is invisible. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    background:
+      radial-gradient(circle at 76% 24%, rgba(56, 189, 248, 0.12), transparent 46%),
+      linear-gradient(180deg, #f7fbff 0%, #eef4f9 100%);
+  }
 `;
 
 export const HeroNoiseOverlay = styled.div`
@@ -27,6 +38,11 @@ export const HeroNoiseOverlay = styled.div`
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-repeat: repeat;
   background-size: 180px 180px;
+
+  /* feTurbulence tile repaints under every animated layer on phones. */
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    display: none;
+  }
 `;
 
 /**
@@ -56,18 +72,22 @@ export const MobileAcManStage = styled.div`
   min-width: 0;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    height: clamp(210px, 36dvh, 360px);
-    margin-bottom: 12px;
+    flex: 1 1 auto;
+    min-height: 150px;
+    max-height: 42dvh;
+    margin-bottom: 8px;
     overflow: hidden;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    height: clamp(165px, 29dvh, 270px);
-    margin-bottom: 8px;
+    min-height: 120px;
+    max-height: 44dvh;
+    margin-bottom: 6px;
   }
 
   @media (max-height: 520px) and (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    height: 150px;
+    min-height: 110px;
+    max-height: 34dvh;
     margin-bottom: 6px;
   }
 `;
@@ -86,19 +106,21 @@ export const MobileCutoutStage = styled.div`
     z-index: 2;
     pointer-events: none;
     width: 100%;
-    height: 68%;
+    /* 80% (was 84%): head sits lower, clear of the AC above. */
+    height: 80%;
   }
 `;
 
 export const MobileCutoutImage = styled.img`
   height: 100%;
   width: auto;
-  max-width: 82%;
+  max-width: 88%;
   object-fit: contain;
   object-position: bottom center;
   display: block;
   user-select: none;
-  filter: drop-shadow(0 16px 26px rgba(9, 20, 32, 0.14));
+  /* No drop-shadow filter: it forces a full-image alpha pass every
+     composite on phones. */
 `;
 
 export const CutoutImage = styled.img`
@@ -140,7 +162,7 @@ export const HeroContainer = styled.div`
   max-width: ${({ theme }) => theme.spacing.containerMax};
   min-width: 0;
   margin: 0 auto;
-  padding: 104px 32px 14px;
+  padding: 126px 32px 14px;
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   align-items: center;
@@ -152,12 +174,14 @@ export const HeroContainer = styled.div`
     align-items: stretch;
     justify-content: center;
     max-width: 680px;
-    padding: 102px 20px 12px;
+    min-height: 0;
+    align-self: stretch;
+    padding: 126px 20px 8px;
     gap: 0;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 66px 12px 8px;
+    padding: 82px 12px 4px;
   }
 `;
 
@@ -176,6 +200,11 @@ export const RightColumn = styled.div`
   min-width: 0;
   width: 100%;
   max-width: 100%;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 `;
 
 export const FeaturePanel = styled.div`
@@ -184,6 +213,11 @@ export const FeaturePanel = styled.div`
   min-width: 0;
   display: flex;
   flex-direction: column;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
 `;
 
 export const FeatureIconGrid = styled.div`
@@ -201,8 +235,8 @@ export const FeatureIconGrid = styled.div`
   }
 
   @media (max-width: 480px) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
 `;
 
@@ -240,11 +274,17 @@ export const FeatureIconButton = styled.button<{ $active: boolean }>`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    gap: 5px;
-    min-height: 60px;
-    padding: 7px 6px;
+    gap: 4px;
+    min-height: 52px;
+    padding: 6px 4px;
     border-radius: ${({ theme }) => theme.radii.md};
     min-width: 0;
+    /* Smaller shadow blur: large soft shadows repaint at DPR 3.5
+       whenever anything above/below them animates. */
+    box-shadow: ${({ $active }) =>
+      $active
+        ? '0 6px 12px -8px rgba(2, 132, 199, 0.32)'
+        : '0 2px 6px -4px rgba(13, 27, 42, 0.08)'};
   }
 `;
 
@@ -264,12 +304,12 @@ export const IconBadge = styled.span<{ $active: boolean }>`
     color ${({ theme }) => theme.transitions.fast};
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
 
     svg {
-      width: 15px;
-      height: 15px;
+      width: 14px;
+      height: 14px;
     }
   }
 `;
@@ -283,8 +323,8 @@ export const FeatureTitle = styled.span`
   overflow-wrap: break-word;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.78125rem;
-    line-height: 1.2;
+    font-size: 0.75rem;
+    line-height: 1.15;
   }
 `;
 
@@ -316,10 +356,9 @@ export const FeatureDetailStrip = styled.div`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    margin-top: 8px;
-    padding-top: 7px;
-    flex-direction: column;
-    gap: 3px;
+    margin-top: 7px;
+    padding-top: 6px;
+    gap: 10px;
   }
 `;
 
@@ -340,7 +379,7 @@ export const FeatureDetailTitle = styled.h2`
   overflow-wrap: break-word;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 1.0625rem;
+    font-size: 1rem;
   }
 `;
 
@@ -352,8 +391,12 @@ export const FeatureDetailSummary = styled.p`
   overflow-wrap: break-word;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.8125rem;
-    line-height: 1.4;
+    font-size: 0.78rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 `;
 
@@ -367,8 +410,7 @@ export const FeatureDetailMetric = styled.span`
   flex-shrink: 0;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.75rem;
-    white-space: normal;
+    display: none;
   }
 `;
 
@@ -381,15 +423,16 @@ export const HeroActionRow = styled.div`
   gap: 12px;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    margin-top: 12px;
+    margin-top: 10px;
     width: 100%;
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: nowrap;
     align-items: stretch;
-    gap: 10px;
+    gap: 8px;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    margin-top: 8px;
+    margin-top: 7px;
   }
 `;
 
@@ -425,16 +468,17 @@ export const PrimaryCtaButton = styled.button`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    width: 100%;
-    max-width: 100%;
-    padding: 12px 16px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 10px;
     white-space: normal;
     text-align: center;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 11px 14px;
-    font-size: 0.90625rem;
+    padding: 10px 8px;
+    font-size: 0.875rem;
+    box-shadow: 0 6px 14px -8px rgba(2, 132, 199, 0.5);
   }
 `;
 
@@ -469,16 +513,18 @@ export const WhatsAppCtaButton = styled.a`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.lg}) {
-    width: 100%;
-    max-width: 100%;
-    padding: 12px 16px;
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 10px;
     white-space: normal;
     text-align: center;
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 11px 14px;
-    font-size: 0.90625rem;
+    /* Mobile: written WhatsApp button removed — the floating icon
+       button covers it, and the blue quote button (flex: 1) expands
+       to fill the whole row. */
+    display: none;
   }
 `;
 
@@ -500,7 +546,8 @@ export const HeroHeading = styled.h1`
   max-width: 22ch;
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 1.3rem;
+    font-size: 1.14rem;
+    line-height: 1.1;
   }
 `;
 
@@ -519,8 +566,17 @@ export const HeroLead = styled.p`
   }
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    font-size: 0.875rem;
-    margin-bottom: 10px;
+    font-size: 0.8rem;
+    line-height: 1.38;
+    margin-top: 5px;
+    margin-bottom: 7px;
+  }
+
+  @media (max-height: 700px) and (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 `;
 
@@ -565,22 +621,15 @@ export const HeroBrandMarqueeBar = styled.div<{ $paused?: boolean }>`
   `}
 
   @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
-    min-height: 46px;
-    padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
-    -webkit-mask-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      #000 4%,
-      #000 96%,
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      90deg,
-      transparent 0%,
-      #000 4%,
-      #000 96%,
-      transparent 100%
-    );
+    min-height: 40px;
+    padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px));
+    /* backdrop blur over a moving track is a per-frame GPU pass, and
+       the edge mask forces an offscreen pass over the whole bar every
+       frame the track moves. Both off on phones; logos simply clip
+       at the screen edge instead of fading. */
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 `;
 
@@ -591,6 +640,12 @@ export const MarqueeTrack = styled.div`
   width: max-content;
   will-change: transform;
   animation: ${heroBrandMarquee} 42s linear infinite;
+
+  @media (max-width: ${({ theme }) => theme.breakpoints.sm}) {
+    /* Slower on phones: fewer distinct composite positions per second,
+       same promoted translate3d layer, no mask/backdrop (see bar). */
+    animation-duration: 64s;
+  }
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;

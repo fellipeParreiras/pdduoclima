@@ -109,7 +109,7 @@ export function HeroSection() {
   });
   const transparentFrontPortraitSrc = useTransparentCutout(
     PEDRO_FRONT_PORTRAIT_URL,
-    { enabled: !isDesktopLayout, maxDimension: 800 }
+    { enabled: !isDesktopLayout, maxDimension: 640 }
   );
 
   // Cycle automatically across icons when none are hovered. Paused while
@@ -120,9 +120,15 @@ export function HeroSection() {
       return undefined;
     }
 
+    // Slower cycle on phones: each switch re-renders the hero and eases
+    // the AirWaves landing point; 4s keeps it lively for less work.
+    const intervalMs =
+      typeof window !== 'undefined' && window.innerWidth <= 640
+        ? 4000
+        : 2500;
     const timer = window.setInterval(() => {
       setCycleIndex((prev) => (prev + 1) % CLIMATE_FEATURES.length);
-    }, 2500);
+    }, intervalMs);
 
     return () => window.clearInterval(timer);
   }, [hoveredId, heroVisible, prefersReducedMotion]);
@@ -160,10 +166,10 @@ export function HeroSection() {
               Instalação e manutenção de ar-condicionado em BH e Contagem
             </HeroHeading>
             <HeroLead>
-              A PD DuoClima é instaladora de ar-condicionado em Belo
-              Horizonte e faz manutenção de ar-condicionado em Contagem:
-              instalação, reparo, manutenção preventiva e higienização de
-              aparelhos split e inverter. Peça um orçamento pelo WhatsApp{' '}
+              Instalação, reparo, manutenção preventiva e higienização de
+              ar-condicionado split e inverter em Belo Horizonte,
+              Contagem e região metropolitana. Peça um orçamento pelo
+              WhatsApp{' '}
               <a href={CONTACT_PHONE_TEL_URL}>{CONTACT_PHONE_DISPLAY}</a>.
             </HeroLead>
 
@@ -275,29 +281,25 @@ export function HeroSection() {
       >
         <MarqueeTrack className="marquee-track">
           <MarqueeGroup>
-            {[
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-            ].map((brand, idx) => (
+            {[...HERO_MARQUEE_BRANDS, ...HERO_MARQUEE_BRANDS].map(
+              (brand, idx) => (
               <MarqueeBrandItem
                 key={`brand-a-${brand}-${idx}`}
                 title={brand}
               >
-                <BrandEmblem brand={brand} />
-              </MarqueeBrandItem>
-            ))}
+                  <BrandEmblem brand={brand} />
+                </MarqueeBrandItem>
+              )
+            )}
           </MarqueeGroup>
           <MarqueeGroup aria-hidden="true" className="marquee-clone">
-            {[
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-              ...HERO_MARQUEE_BRANDS,
-            ].map((brand, idx) => (
+            {[...HERO_MARQUEE_BRANDS, ...HERO_MARQUEE_BRANDS].map(
+              (brand, idx) => (
               <MarqueeBrandItem key={`brand-b-${brand}-${idx}`}>
-                <BrandEmblem brand={brand} />
-              </MarqueeBrandItem>
-            ))}
+                  <BrandEmblem brand={brand} />
+                </MarqueeBrandItem>
+              )
+            )}
           </MarqueeGroup>
         </MarqueeTrack>
       </HeroBrandMarqueeBar>
