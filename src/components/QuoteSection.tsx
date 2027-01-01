@@ -1564,6 +1564,25 @@ export function QuoteSection() {
   const blocoMobileAtual = blocosMobile[mobileIndexSeguro];
   const isLastMobileBlock = mobileIndexSeguro >= blocosMobile.length - 1;
 
+  // Displayed progress only refreshes when the screen index changes.
+  // Selecting an option that reveals extra blocks grows the denominator
+  // immediately, which made the bar visibly regress; freezing the
+  // displayed values until the user advances hides that effect.
+  const [progressoExibido, setProgressoExibido] = useState<{
+    indice: number;
+    atual: number;
+    total: number;
+  } | null>(null);
+  if (!progressoExibido || progressoExibido.indice !== mobileIndexSeguro) {
+    setProgressoExibido({
+      indice: mobileIndexSeguro,
+      atual: mobileIndexSeguro + 1,
+      total: blocosMobile.length,
+    });
+  }
+  const progressoAtual = progressoExibido?.atual ?? mobileIndexSeguro + 1;
+  const progressoTotal = progressoExibido?.total ?? blocosMobile.length;
+
   // Keep the mobile position valid when conditional blocks appear/vanish.
   useEffect(() => {
     if (mobileIndex > blocosMobile.length - 1) {
@@ -1673,6 +1692,7 @@ export function QuoteSection() {
     setSubmitted(false);
     setCurrentStep(0);
     setMobileIndex(0);
+    setProgressoExibido(null);
     setHighestVisited(0);
     setStepError(null);
   };
@@ -1705,13 +1725,11 @@ export function QuoteSection() {
                 role="progressbar"
                 aria-label="Progresso do orçamento"
                 aria-valuemin={0}
-                aria-valuemax={blocosMobile.length}
-                aria-valuenow={mobileIndexSeguro + 1}
+                aria-valuemax={progressoTotal}
+                aria-valuenow={progressoAtual}
               >
                 <MobileProgressFill
-                  $percent={
-                    ((mobileIndexSeguro + 1) / blocosMobile.length) * 100
-                  }
+                  $percent={(progressoAtual / progressoTotal) * 100}
                 />
               </MobileProgressTrack>
             </MobileProgressWrap>

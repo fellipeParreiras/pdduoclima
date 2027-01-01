@@ -196,13 +196,18 @@ export const QuoteFormCard = styled.div`
   }
 `;
 
-/* Mobile wizard: only the question block centers vertically in the
-   space between the progress bar (top) and the nav buttons (bottom).
-   Tall blocks scroll inside instead of clipping: the inner wrapper's
-   auto margins center short content and collapse when it overflows. */
+/* Mobile wizard: the question block hugs its content (fit-content,
+   not flex:1) and centers vertically in the space between the
+   progress bar (top) and the nav buttons (bottom) via auto margins.
+   Tall blocks cap at the available height and scroll inside instead
+   of clipping; auto margins collapse when it overflows. */
 export const MobileQuestionBlock = styled.div`
-  flex: 1;
+  flex: 0 1 auto;
+  height: fit-content;
+  max-height: 100%;
   min-height: 0;
+  margin-top: auto;
+  margin-bottom: auto;
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
@@ -212,8 +217,6 @@ export const MobileQuestionBlock = styled.div`
 `;
 
 export const MobileQuestionInner = styled.div`
-  margin-top: auto;
-  margin-bottom: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;

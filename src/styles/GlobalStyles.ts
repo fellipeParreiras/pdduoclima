@@ -8,20 +8,29 @@ export const GlobalStyles = createGlobalStyle`
   }
 
   html {
-    /* Native snap between hero and quote only (snap points below);
-       proximity + no snap points under the quote section keeps
-       services/FAQ/footer fully native. No scroll-padding-top: it
-       offset every snap landing by the header height (undershoot). */
-    scroll-snap-type: y proximity;
+    /* Mandatory native snap so the page never rests between sections.
+       Snap points at every section top (hero/quote/services/FAQ) plus
+       the footer end. Sections taller than the viewport (services on
+       phones, FAQ + footer combined) form a range of valid snap
+       positions, so inside FAQ/contact scrolling stays free — snap
+       only engages entering/leaving that area. No scroll-padding-top:
+       it offset every snap landing by the header height (undershoot). */
+    scroll-snap-type: y mandatory;
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   #hero,
-  #orcamento {
+  #orcamento,
+  #servicos,
+  #faq {
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+
+  #rodape {
+    scroll-snap-align: end;
   }
 
   body {

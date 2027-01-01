@@ -3,10 +3,12 @@ import type { SectionId } from '../types/landing';
 
 /**
  * Section snapping is native CSS scroll-snap (see GlobalStyles):
- * `scroll-snap-type: y proximity` on <html>, with snap points only on
- * the hero and quote sections (`scroll-snap-align: start` +
- * `scroll-snap-stop: always`). Below the quote section there are no
- * snap points, so services/FAQ/footer scroll fully natively.
+ * `scroll-snap-type: y mandatory` on <html>, snap points at the top
+ * of hero/quote/services/FAQ (`scroll-snap-align: start` +
+ * `scroll-snap-stop: always`) and at the footer end. The page never
+ * rests between sections; FAQ + footer together are taller than the
+ * viewport, forming a free-scroll range inside that area, with snap
+ * engaging only when entering/leaving it.
  *
  * This replaced a JS scroll hijack (touchmove/wheel preventDefault +
  * rAF-animated window.scrollTo) that fought touch momentum and stale
